@@ -141,6 +141,8 @@ button.listening{background:var(--red)!important;color:#fff!important}
 .mdebug{font-size:13px;color:var(--muted);margin-top:6px;min-height:20px}
 .flash{animation:fl .6s}@keyframes fl{from{background:#fff1b8}to{background:rgba(255,255,255,.95)}}
 @media(prefers-reduced-motion:reduce){.flash{animation:none}}
+.modelbox{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:12px;display:grid;gap:8px}
+.modelbox .hint{font-size:14px;opacity:.8}
 </style>
 </head>
 <body>
@@ -235,6 +237,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
           <div>
             <div class="now" id="now" dir="auto">—</div>
             <div class="src" id="src">Qo'l topilmadi</div>
+            <div class="src" id="zone" aria-live="off"></div>
           </div>
         </div>
       </div>
@@ -250,7 +253,12 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
         <label><input type="checkbox" id="autoSpeak" checked> Har bir so'zni ovozda aytish</label>
         <label>Harakatli ishora chegarasi: <input type="range" id="motionTh" min="0.4" max="5" step="0.1" value="1.2"> <span id="motionVal">1.2</span></label>
         <label><input type="checkbox" id="motionAuto" checked> Chegarani avtomatik sozlash</label>
-        <label><input type="checkbox" id="useDemo" checked> Tayyor demo ishoralarni ishlatish (22 ta)</label>
+      </div>
+      <div class="modelbox">
+        <label style="font-weight:700"><input type="checkbox" id="useModel"> 🧠 Tayyor model: 1 598 ta rus imo-ishorasini yozib qo'shmasdan tanish</label>
+        <label>Model ishonch chegarasi: <input type="range" id="modelTh" min="10" max="90" step="5" value="35"> <span id="modelVal">35%</span></label>
+        <div class="hint" id="rslStatus">Yoqsangiz, model bir marta yuklanadi (~38 MB). So'zlar tanlangan tilga avtomatik tarjima qilinadi. Jamoa yozib qo'shgan ishoralar ham ishlayveradi va ular birinchi tekshiriladi.</div>
+        <div class="hint">Model: <a href="https://github.com/ai-forever/easy_sign" target="_blank" rel="noopener">easy_sign</a> (SberDevices / ai-forever), litsenziya CC-BY-SA-4.0.</div>
       </div>
       <div class="mdebug" id="mdebug"></div>
     </section>
@@ -382,11 +390,6 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <div class="status" id="imgStatus"></div>
     </section>
 
-    <section class="card">
-      <h2>Tayyor ishoralar (22 ta)</h2>
-      <div class="dict" id="dict"></div>
-      <p class="note">Bu demo lug'at, haqiqiy RSL emas. Jamoa RSL so'zlarini qo'shgach, kamera ostidagi "Tayyor demo ishoralarni ishlatish" belgisini olib tashlang — aks holda ular haqiqiy so'zlarga xalaqit beradi.</p>
-    </section>
 
     <section class="card">
       <h2>O'z ishorangizni o'rgating</h2>
@@ -416,7 +419,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
 </main>
 
 <script type="module">
-import { HandLandmarker, ObjectDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+import { HandLandmarker, PoseLandmarker, ObjectDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 {
 const $ = id => document.getElementById(id);
 const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
@@ -429,34 +432,13 @@ try { const l = localStorage.getItem("imo_lang"); if (LANGS.includes(l)) lang = 
 $("lang").value = lang;
 
 // ---------- Tayyor ishoralar: [id, qanday ko'rsatiladi, uz, en, ru, tr, ko, ar, de, zh] ----------
-const RAW = [
-  ["open_up",  "Ochiq kaft, barmoqlar yuqoriga", "Salom","Hello","Привет","Merhaba","안녕하세요","مرحبا","Hallo","你好"],
-  ["open_side","Ochiq kaft, barmoqlar yon tomonga", "Xayr","Goodbye","До свидания","Hoşça kal","안녕히 가세요","مع السلامة","Tschüss","再见"],
-  ["open_down","Ochiq kaft, barmoqlar pastga", "Sekinroq","Slow down","Помедленнее","Daha yavaş","천천히","ببطء","Langsamer","慢一点"],
-  ["four",     "To'rt barmoq ochiq, bosh barmoq yopiq", "Rahmat","Thank you","Спасибо","Teşekkürler","감사합니다","شكرا","Danke","谢谢"],
-  ["thumbup",  "Bosh barmoq yuqoriga", "Ha","Yes","Да","Evet","네","نعم","Ja","是"],
-  ["thumbdn",  "Bosh barmoq pastga", "Yo'q","No","Нет","Hayır","아니요","لا","Nein","不"],
-  ["thumbside","Bosh barmoq yon tomonga", "Siz","You","Вы","Siz","당신","أنت","Sie","您"],
-  ["ok",       "Bosh va ko'rsatkich barmoq halqa", "Yaxshi","Good","Хорошо","İyi","좋아요","جيد","Gut","好"],
-  ["L",        "Bosh + ko'rsatkich barmoq (L shakli)", "Men","I","Я","Ben","저","أنا","Ich","我"],
-  ["one_up",   "Ko'rsatkich barmoq yuqoriga", "Kuting","Wait","Подождите","Bekleyin","기다려 주세요","انتظر","Warten Sie","请等一下"],
-  ["one_side", "Ko'rsatkich barmoq yon tomonga", "U yerda","There","Там","Orada","저기","هناك","Dort","那里"],
-  ["one_down", "Ko'rsatkich barmoq pastga", "Shu yerda","Here","Здесь","Burada","여기","هنا","Hier","这里"],
-  ["peace",    "Ko'rsatkich + o'rta barmoq (V)", "Tinchlik","Peace","Мир","Barış","평화","السلام","Frieden","和平"],
-  ["peace_t",  "V + bosh barmoq", "Kechirasiz","Sorry","Извините","Özür dilerim","죄송합니다","آسف","Entschuldigung","对不起"],
-  ["three",    "Ko'rsatkich, o'rta, nomsiz barmoq", "Do'stim","Friend","Друг","Arkadaş","친구","صديق","Freund","朋友"],
-  ["three_t",  "Uch barmoq + bosh barmoq", "Oila","Family","Семья","Aile","가족","عائلة","Familie","家人"],
-  ["ily",      "Bosh, ko'rsatkich, jimjiloq", "Seni sevaman","I love you","Я тебя люблю","Seni seviyorum","사랑해요","أحبك","Ich liebe dich","我爱你"],
-  ["call",     "Bosh barmoq + jimjiloq", "Qo'ng'iroq qiling","Call me","Позвоните мне","Beni ara","전화해 주세요","اتصل بي","Ruf mich an","给我打电话"],
-  ["rock",     "Ko'rsatkich + jimjiloq", "Zo'r","Awesome","Круто","Harika","멋져요","رائع","Super","太棒了"],
-  ["pinky",    "Faqat jimjiloq", "Suv","Water","Вода","Su","물","ماء","Wasser","水"],
-  ["food",     "O'rta, nomsiz, jimjiloq ochiq", "Ovqat","Food","Еда","Yemek","음식","طعام","Essen","食物"],
-  ["fist",     "Musht", "Yordam bering","Help","Помогите","Yardım edin","도와주세요","ساعدني","Hilfe","请帮帮我"],
-];
+// Tayyor demo ishoralar olib tashlandi: barcha so'zlarni jamoa o'zi yozib qo'shadi
+const RAW = [];
 const SIGNS = RAW.map(([id, how, ...w]) => ({ id, how, w: Object.fromEntries(LANGS.map((l,i)=>[l, w[i]])) }));
 const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s]));
 
 function renderDict(){
+  if (!$("dict")) return;
   $("dict").innerHTML = SIGNS.map(s => `<div class="sign" data-id="${s.id}"><b dir="auto">${s.w[lang]}</b><span>${lang==="uz" ? "" : s.w.uz + " · "}${s.how}</span></div>`).join("");
 }
 
@@ -494,14 +476,17 @@ function ruleClassify(lm){
 // custom = { label: { s:[qotgan vektorlar], m:[harakat ketma-ketliklari], tr:{en:"..", ru:".."} } }
 let custom = {};
 try { custom = JSON.parse(localStorage.getItem("imo_custom") || "{}") || {}; } catch(e) { custom = {}; }
-const MT = 24, WPOS = 4, E_MOT = 0.18;   // namuna uzunligi, bilak o'rni og'irligi, harakat chegarasi
+const MT = 24, WPOS = 4, E_MOT = 0.18;
+// Namuna uzunliklari. Qo'lning tanadagi joyi (yuz, ko'krak...) qo'shilgan yangi formatlar: 44, 91 (qotgan) va 93 (harakatli).
+// Eski formatlar (42, 87, 44, 89) ham tanilaveradi: ular faqat qo'l shakli va harakati bo'yicha solishtiriladi.
+const S_LENS = [42, 44, 87, 91], M_LENS = [44, 89, 93];   // namuna uzunligi, bilak o'rni og'irligi, harakat chegarasi
 const fix = obj => {
   for (const k in obj){
     let o = obj[k];
     if (Array.isArray(o)) o = obj[k] = { s: o, tr: {}, m: [] };
     if (!o || typeof o !== "object"){ delete obj[k]; continue; }
-    o.s = Array.isArray(o.s) ? o.s.filter(v => Array.isArray(v) && (v.length === 42 || v.length === 87)) : [];
-    o.m = Array.isArray(o.m) ? o.m.filter(t => Array.isArray(t) && t.length === MT && (t[0].length === 44 || t[0].length === 89)) : [];
+    o.s = Array.isArray(o.s) ? o.s.filter(v => Array.isArray(v) && S_LENS.includes(v.length)) : [];
+    o.m = Array.isArray(o.m) ? o.m.filter(t => Array.isArray(t) && t.length === MT && M_LENS.includes(t[0].length)) : [];
     o.tr = o.tr && typeof o.tr === "object" ? o.tr : {};
   }
   return obj;
@@ -545,7 +530,7 @@ function rebuildLib(){
     if (r.kind === "m") t.m.push(r.data); else t.s.push(...r.data);
     Object.assign(t.tr, r.tr || {}); t.cloud++; if (r.author) t.authors.add(r.author);
   }
-  for (const o of Object.values(LIB)) o.ms = o.m.map(prepSeq);
+  for (const o of Object.values(LIB)){ o.ms = o.m.map(prepSeq); o.sp = o.s.map(splitS); }
   calibrate();
 }
 function mergeCustom(obj){
@@ -575,22 +560,63 @@ function staticVec2(a, b){
 const negX = arr => arr.map((v, i) => i % 2 === 0 ? -v : v);
 // Ko'zgudagi aksi: qo'llar o'rnini almashtiradi (chap qo'l bilan ko'rsatuvchilar uchun)
 const mirrorS2 = v => negX(v.slice(42, 84)).concat(negX(v.slice(0, 42)), [v[84], -v[85], v[86]]);
+const mirrorLoc = L => L.length === 4 ? [-L[2], L[3], -L[0], L[1]] : [-L[0], L[1]];
+// Qotgan namuna = [qo'l shakli, qo'lning tanadagi joyi | null]
+function splitS(v){ const base = v.length >= 87 ? 87 : 42; return [v.length > base ? v.slice(0, base) : v, v.length > base ? v.slice(base) : null]; }
+// Qo'lning joyi qanchalik muhim: yelka kengligining yarmicha farq (masalan, og'iz va iyak) shakldagi 0.5 farqqa teng.
+// Yuz va ko'krak orasidagi farq ~1 yelka kengligi: bunday ishoralar shakli bir xil bo'lsa ham albatta ajraladi.
+const LOC_S = 1.0, LOC_MAX = 0.55;
 function knn(vec, k=5){
-  const all = [], two = vec.length === 87, vm = two ? mirrorS2(vec) : null, scale = two ? Math.SQRT1_2 : 1;
+  const [vs, vl] = splitS(vec), two = vs.length === 87, vsm = two ? mirrorS2(vs) : null, vlm = two && vl ? mirrorLoc(vl) : null, scale = two ? Math.SQRT1_2 : 1;
+  const all = [];
   for (const [label, o] of Object.entries(LIB))
-    for (const s of o.s){
-      if (s.length !== vec.length) continue;
-      let dd = fdist(s, vec); if (two) dd = Math.min(dd, fdist(s, vm));
-      all.push([dd * scale, label]);
+    for (const [ss, sl] of (o.sp || o.s.map(splitS))){
+      if (ss.length !== vs.length) continue;
+      const useL = vl && sl && sl.length === vl.length;
+      let ds = fdist(ss, vs), dl = useL ? fdist(sl, vl) : 0;
+      if (two){ const ds2 = fdist(ss, vsm), dl2 = useL ? fdist(sl, vlm) : 0; if (ds2 + LOC_S * dl2 < ds + LOC_S * dl){ ds = ds2; dl = dl2; } }
+      all.push([ds * scale + LOC_S * dl, label, ds * scale, dl]);
     }
   if (!all.length) return null;
   all.sort((a,b)=>a[0]-b[0]);
   const top = all.slice(0, Math.min(k, all.length));
   const votes = {}; top.forEach(([,l]) => votes[l]=(votes[l]||0)+1);
   const [label, n] = Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
-  const best = top.find(t=>t[1]===label)[0];
-  if (best > 0.9 || n / top.length < 0.6) return null;
+  const best = top.find(t=>t[1]===label);
+  if (best[2] > 0.9 || best[3] > LOC_MAX || n / top.length < 0.6) return null;
   return label;
+}
+
+// ---------- Tana: qo'l yuz, og'iz, ko'krak... qayerida turganini bilish uchun ----------
+// Koordinatalar yelkalar o'rtasiga nisbatan va yelka kengligi birligida: odam kameraga yaqin yoki uzoq tursa ham bir xil
+let poser = null, body = null, bodyAt = 0, poseTick = 0;
+function bodyFrame(p){
+  const L = p[11], R = p[12];
+  if (!L || !R || (L.visibility ?? 1) < 0.4 || (R.visibility ?? 1) < 0.4) return null;
+  const asp = (video.videoWidth / video.videoHeight) || 4 / 3;
+  const ox = (L.x + R.x) / 2 * asp, oy = (L.y + R.y) / 2, sw = Math.hypot((L.x - R.x) * asp, L.y - R.y);
+  if (sw < 0.08) return null;
+  const mouthY = (p[9].y + p[10].y) / 2, noseY = p[0].y, eyeY = (p[2].y + p[5].y) / 2;
+  return { asp, ox, oy, sw, mouthY, noseY, eyeY, chinY: mouthY + (mouthY - noseY) * 1.2, pts: p };
+}
+const curBody = now => body && now - bodyAt < 400 ? body : null;
+function locOf(lm, b, flip = 1){
+  const hx = (lm[0].x + lm[9].x) / 2 * b.asp, hy = (lm[0].y + lm[9].y) / 2;
+  return [r3(flip * (hx - b.ox) / b.sw), r3((hy - b.oy) / b.sw)];
+}
+// Ekranda ko'rsatish uchun: kaftning (va barmoq uchining) qaysi joy oldida ekanini nomlaydi
+function zoneOf(lm, b){
+  const y = (lm[0].y + lm[9].y) / 2;   // kaft markazi
+  const side = Math.abs(((lm[0].x + lm[9].x) / 2 * b.asp - b.pts[0].x * b.asp) / b.sw);
+  if (y < b.chinY && side > 0.55) return "Quloq / chakka yonida";
+  if (y < b.eyeY - (b.noseY - b.eyeY) * 1.5) return "Bosh / peshona oldida";
+  if (y < b.noseY - (b.noseY - b.eyeY) * 0.3) return "Ko'z oldida";
+  if (y < (b.noseY + b.mouthY) / 2) return "Burun oldida";
+  if (y < (b.mouthY + b.chinY) / 2) return "Og'iz oldida";
+  if (y < b.chinY + (b.oy - b.chinY) * 0.35) return "Iyak oldida";
+  if (y < b.oy) return "Bo'yin oldida";
+  if (y < b.oy + 0.85 * b.sw) return "Ko'krak oldida";
+  return "Qorin / bel oldida";
 }
 // ---------- Harakatli ishoralar: DTW bilan solishtirish ----------
 // Har kadr 89 ta son: A qo'l (44) + B qo'l (44) + ikkinchi qo'l bor-yo'qligi belgisi (1).
@@ -630,19 +656,26 @@ function buildSeq(frames){
   } else {
     A = fillGaps(frames.map((f, i) => t0[i] || t1[i])); B = null;
   }
+  // Tana (yuz, yelkalar) kadrlarning ko'pchiligida ko'ringan bo'lsa, har kadrga qo'lning tanadagi joyi qo'shiladi (93 son)
+  const P = fillGaps(frames.map(f => f.p || null), 15);
+  const useLoc = n > 0 && P.every(Boolean);
   const seq = [];
   for (let i = 0; i < n; i++){
     if (!A[i]) continue;
     const b = two ? B[i] : null;
-    seq.push(handFeat(A[i]).concat(b ? handFeat(b) : ZERO44, [b ? 3 : 0]).map(r3));
+    const f = handFeat(A[i]).concat(b ? handFeat(b) : ZERO44, [b ? 3 : 0]);
+    if (useLoc) f.push(...locOf(A[i], P[i]), ...(b ? locOf(b, P[i]) : [0, 0]));
+    seq.push(f.map(r3));
   }
-  return { seq, two };
+  return { seq, two, loc: useLoc };
 }
 // Ko'zgudagi aksi: chap qo'l bilan yoki ko'zgulangan videoda yozilgan ishoralar ham tanilsin
 function mirrorF(f){
   if (f.length === 44) return negX(f);
-  const A = f.slice(0, 44), B = f.slice(44, 88), flag = f[88];
-  return flag > 0 ? negX(B).concat(negX(A), [flag]) : negX(A).concat(B, [flag]);
+  const A = f.slice(0, 44), B = f.slice(44, 88), flag = f[88], L = f.slice(89, 93);
+  const out = flag > 0 ? negX(B).concat(negX(A), [flag]) : negX(A).concat(B, [flag]);
+  if (L.length === 4) out.push(...(flag > 0 ? [-L[2], L[3], -L[0], L[1]] : [-L[0], L[1], L[2], L[3]]));
+  return out;
 }
 function resample(seq, T = MT){
   const n = seq.length, out = [];
@@ -656,12 +689,15 @@ function resample(seq, T = MT){
 function fdist(a, b){ let s = 0; for (let i = 0; i < a.length; i++){ const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); }
 // Harakatli ishoralarni solishtirish: bilak o'rni (harakat yo'li) qo'l shaklidan 3 baravar muhimroq,
 // chunki barmoqlarning mayda titrashi harakat yo'lini "bosib ketmasin". Faqat solishtirish o'zgaradi, saqlangan ma'lumot emas.
-const WRIST_W = 3;
+const WRIST_W = 3, LOC_M = 2.5;
 function fdistN(a, b){
   let s = 0;
-  for (let i = 0; i < a.length; i++){
+  // Biri eski (89 son, joysiz) bo'lsa, faqat umumiy qismi solishtiriladi
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++){
     let t = a[i] - b[i];
     if (i === 42 || i === 43 || i === 86 || i === 87) t *= WRIST_W;
+    else if (i > 88) t *= LOC_M;
     s += t * t;
   }
   // Ikki qo'l bor bo'lsa, masofa ikki qo'l bo'yicha yig'iladi: bir qo'llilar bilan teng solishtirish uchun kamaytiramiz.
@@ -805,6 +841,12 @@ function synList(str){
 }
 function synonyms(w, l = lang){
   if (w.t === "sign") return [SIGN[w.id].w[l]];
+  if (w.t === "rsl"){
+    // Model ruscha so'z beradi; o'zbekcha/inglizcha jadvaldan, boshqa tillarda inglizchasi (AI gapni o'sha tilga o'giradi)
+    const r = RSLM_BY_RU.get(w.ru);
+    if (!r || l === "ru") return synList((r ? r[0] : w.ru).replace(/\//g, ","));
+    return synList(l === "uz" ? r[1] : r[2]);
+  }
   const d = WORD_BY_LABEL.get(w.label.toLowerCase());
   const tr = (LIB[w.label] && LIB[w.label].tr) || (d && d.tr) || {};
   let list = tr[l] ? synList(tr[l]) : [];
@@ -821,7 +863,7 @@ const rawText = () => words.map(w => wordText(w)).join(lang === "zh" ? "" : " ")
 const sentenceText = () => finalText || rawText();
 function renderSentence(){
   // So'zlar yoki til o'zgarsa, avvalgi AI taklifi eskiradi
-  const sig = lang + "#" + words.map(w => (w.id || w.label) + (w.choice ? "=" + w.choice.t : "")).join("|");
+  const sig = lang + "#" + words.map(w => (w.id || w.label || w.ru) + (w.choice ? "=" + w.choice.t : "")).join("|");
   if (sig !== lastSig){ lastSig = sig; finalText = ""; $("aiSentStatus").textContent = ""; }
   $("sentence").textContent = sentenceText();
   $("sentence").classList.toggle("final", !!finalText);
@@ -905,7 +947,10 @@ function finishRecording(){
     const isMotion = r.kind === "m" ? true : r.kind === "s" ? false : energy > E_MOT;
     const row = { label: r.label, kind: isMotion ? "m" : "s", tr: r.tr, author: cloud.name || "",
                   data: isMotion ? resample(trimIdle(seq)) : staticSamples(r.frames, two) };
-    const kindText = (two ? "ikki qo'lli " : "bir qo'lli ") + (isMotion ? "harakatli" : "qotgan");
+    // Qo'l tananing qayerida ko'rsatilgani (yozuvning o'rtasidagi kadr bo'yicha)
+    const wf = r.frames.filter(f => f.p && (f.h[0] || f.h[1])), mid = wf[Math.floor(wf.length / 2)];
+    const zoneTxt = mid ? ` · 📍 ${zoneOf(mid.h[0] || mid.h[1], mid.p)}` : poser ? " · ⚠ tana ko'rinmadi, joyi saqlanmadi" : "";
+    const kindText = (two ? "ikki qo'lli " : "bir qo'lli ") + (isMotion ? "harakatli" : "qotgan") + zoneTxt;
     const warnStill = isMotion && energy < 0.06 ? " ⚠ Harakat deyarli sezilmadi — qo'lni kattaroq harakatlantirib qayta yozing." : "";
     if (cloudCanWrite()){
       r.statusEl.textContent = `"${r.label}" jamoa bazasiga yuborilmoqda…`;
@@ -934,9 +979,10 @@ function staticSamples(frames, two){
     const hs = [0, 1].filter(k => f.h[k]);
     if (two && hs.length === 2){
       const [a, b] = f.h[0][0].x <= f.h[1][0].x ? [f.h[0], f.h[1]] : [f.h[1], f.h[0]];
-      out.push(staticVec2(a, b));
+      out.push(f.p ? staticVec2(a, b).concat(locOf(a, f.p), locOf(b, f.p)) : staticVec2(a, b));
     } else if (!two && hs.length >= 1){
-      const k = hs[0]; out.push(normalize(f.h[k], f.hd[k]).map(r3));
+      const k = hs[0], v = normalize(f.h[k], f.hd[k]).map(r3);
+      out.push(f.p ? v.concat(locOf(f.h[k], f.p, f.hd[k] === "Left" ? -1 : 1)) : v);
     }
   });
   return out;
@@ -976,8 +1022,8 @@ const rpc = (fn, args) => sb("/rest/v1/rpc/" + fn, { method: "POST", body: JSON.
 
 function validRow(r){
   if (!r || typeof r.label !== "string" || !r.label) return false;
-  if (r.kind === "m") return Array.isArray(r.data) && r.data.length === MT && Array.isArray(r.data[0]) && (r.data[0].length === 44 || r.data[0].length === 89);
-  if (r.kind === "s") return Array.isArray(r.data) && r.data.length > 0 && r.data.every(v => Array.isArray(v) && (v.length === 42 || v.length === 87));
+  if (r.kind === "m") return Array.isArray(r.data) && r.data.length === MT && Array.isArray(r.data[0]) && M_LENS.includes(r.data[0].length);
+  if (r.kind === "s") return Array.isArray(r.data) && r.data.length > 0 && r.data.every(v => Array.isArray(v) && S_LENS.includes(v.length));
   return false;
 }
 // Yangi qatorlarni olib keladi (full=true bo'lsa, hammasini qaytadan - o'chirilganlarni ham bilish uchun)
@@ -2598,6 +2644,12 @@ async function init(){
     try { landmarker = await HandLandmarker.createFromOptions(fileset, opts("GPU")); }
     catch(e){ landmarker = await HandLandmarker.createFromOptions(fileset, opts("CPU")); }
     }
+    // Tana modeli (yuz, yelkalar): ishlamasa ham ilova ishlayveradi, faqat qo'lning joyi hisobga olinmaydi
+    if (!poser){
+      const popts = dl => ({ baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate:dl }, runningMode:"VIDEO", numPoses:1 });
+      try { poser = await PoseLandmarker.createFromOptions(fileset, popts("GPU")); }
+      catch(e){ try { poser = await PoseLandmarker.createFromOptions(fileset, popts("CPU")); } catch(e2){ console.warn("Tana modeli yuklanmadi", e2); poser = null; } }
+    }
     $("overlayText").textContent = "Kamera yoqilmoqda…";
     await startCamera(video, "user");
     $("overlay").classList.add("hide");
@@ -2616,6 +2668,13 @@ const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,1
 function draw(slots){
   const W = canvas.width = video.videoWidth, H = canvas.height = video.videoHeight;
   ctx.clearRect(0,0,W,H);
+  const b = curBody(performance.now());
+  if (b){
+    // Tana nuqtalari (yashil): yelkalar, burun, og'iz, ko'zlar
+    const P = b.pts; ctx.strokeStyle = "rgba(60,220,120,.9)"; ctx.fillStyle = "rgba(60,220,120,.95)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(P[11].x*W, P[11].y*H); ctx.lineTo(P[12].x*W, P[12].y*H); ctx.stroke();
+    for (const i of [0, 2, 5, 9, 10, 11, 12]){ ctx.beginPath(); ctx.arc(P[i].x*W, P[i].y*H, 5, 0, Math.PI*2); ctx.fill(); }
+  }
   slots.forEach((h, k) => {
     if (!h) return;
     const lm = h.lm;
@@ -2648,16 +2707,130 @@ function assignTracks(hands, now){
   out.forEach((h, k) => { if (h){ tracks[k] = h.lm[0]; trackSeen[k] = now; } });
   return out;
 }
-const framesOf = arr => arr.map(x => ({ h: x.h }));
+const framesOf = arr => arr.map(x => ({ h: x.h, p: x.p }));
 $("motionTh").oninput = () => { $("motionAuto").checked = false; showTh(); };
 $("motionAuto").onchange = showTh;
 // Demo ishoralar haqiqiy RSL emas: jamoa o'z so'zlarini qo'shgach, ularni o'chirib qo'yish mumkin (tanlov eslab qolinadi)
-try { if (localStorage.getItem("koprik_demo") === "0") $("useDemo").checked = false; } catch(e) {}
-$("useDemo").onchange = () => { try { localStorage.setItem("koprik_demo", $("useDemo").checked ? "1" : "0"); } catch(e) {} };
 function commitWord(item){
   words.push(item); renderSentence(); scheduleSentence();
   if ($("autoSpeak").checked) speak(wordText(item));
 }
+
+// =====================================================================
+// TAYYOR MODEL: 1 598 ta rus imo-ishorasi (easy_sign, SberDevices / ai-forever, CC-BY-SA-4.0)
+// Hech narsa yozib qo'shish shart emas: ishora tugashi bilan video kadrlar modelga beriladi
+// =====================================================================
+const RSLM_URL = "https://raw.githubusercontent.com/ai-forever/easy_sign/b1be3c089407acb128f75ed335a68f94851f0906/S3D.onnx";
+const RSLM_WORDS = [["1","Bir","One"],["10","O'n","Ten"],["2","Ikki","Two"],["2 часа","Ikki soat","Two hours"],["20","Yigirma","Twenty"],["3","Uch","Three"],["4","To'rt","Four"],["5","Besh","Five"],["6","Olti","Six"],["6 часов","Olti soat","Six hours"],["7","Yetti","Seven"],["8","Sakkiz","Eight"],["9","To'qqiz","Nine"],["makdonalds","McDonald's","McDonald's"],["no","—","—"],["а","A (harf)","A (letter)"],["август","Avgust","August"],["автобус","Avtobus","Bus"],["агрессивный","Tajovuzkor","Aggressive"],["агрессия","Tajovuz","Aggression"],["адаптивное поведение","Moslashuvchan xulq","Adaptive behavior"],["адаптивность","Moslashuvchanlik","Adaptability"],["адаптивный","Moslashuvchan","Adaptive"],["адрес/улица","Manzil, ko'cha","Address, street"],["аккуратный","Ozoda, puxta","Neat, careful"],["активный","Faol","Active"],["актёр","Aktyor","Actor"],["акула","Akula","Shark"],["аллергия на еду","Ovqatga allergiya","Food allergy"],["аллигатор","Alligator","Alligator"],["амбициозный","Shuhratparast","Ambitious"],["английский","Ingliz tili","English"],["аниматор","Animator","Animator"],["аппетит","Ishtaha","Appetite"],["аренда","Ijara","Rent"],["армия","Armiya","Army"],["ароматный","Xushbo'y","Fragrant"],["аэропорт","Aeroport","Airport"],["б","B (harf)","B (letter)"],["бабочка","Kapalak","Butterfly"],["багаж","Bagaj, yuk","Luggage"],["база","Baza","Base"],["банк","Bank","Bank"],["банкет","Ziyofat","Banquet"],["башенные часы","Minora soati","Clock tower"],["бегемот","Begemot","Hippo"],["бежать","Yugurmoq","To run"],["бежевый","Och jigarrang","Beige"],["без","-siz, holda emas","Without"],["безопасность","Xavfsizlik","Safety"],["безразличие","Befarqlik","Indifference"],["безумный","Telba, aqldan ozgan","Crazy"],["белок","Oqsil","Protein"],["белый","Oq","White"],["берег","Qirg'oq","Shore"],["беспокоить","Bezovta qilmoq","To disturb"],["беспокоиться","Xavotir olmoq","To worry"],["беспокойный","Notinch, xavotirli","Restless"],["беспокойство","Xavotir","Anxiety"],["бизнес","Biznes","Business"],["билет","Chipta","Ticket"],["благоговение","Ehtirom","Awe"],["благодарность","Minnatdorchilik","Gratitude"],["благополучие","Farovonlik","Well-being"],["бледный","Rangpar","Pale"],["близкий","Yaqin","Close"],["бог","Xudo","God"],["бой","Jang","Battle"],["более","Ko'proq","More"],["болеть","Kasal bo'lmoq","To be ill"],["большинство","Ko'pchilik","Majority"],["большой","Katta","Big"],["борода","Soqol","Beard"],["борьба","Kurash","Struggle"],["бояться","Qo'rqmoq","To be afraid"],["брат","Aka, uka","Brother"],["брать","Olmoq","To take"],["бронь","Bron","Reservation"],["бросать","Tashlamoq","To throw"],["брюзжать","To'ng'illamoq","To grumble"],["будто","Go'yo","As if"],["будущий","Kelajak","Future"],["бумага","Qog'oz","Paper"],["бутылка","Shisha (butilka)","Bottle"],["бы","-ardi (shart)","Would"],["бывать","Bo'lib turmoq","To happen, to visit"],["бывший","Sobiq","Former"],["бык","Buqa","Bull"],["быстрый","Tez","Fast"],["быть","Bo'lmoq","To be"],["быть потрясенным","Hayratda qolmoq","To be shocked"],["бюро","Byuro","Bureau"],["в","Ichida, -da","In"],["в восемь пятнадцать","Sakkiz-u o'n beshda","At eight fifteen"],["в настоящее время","Hozirgi vaqtda","Currently"],["в прошлом году","O'tgan yili","Last year"],["в спешке","Shoshilib","In a hurry"],["в то время как","Holbuki","While"],["в этом году","Bu yil","This year"],["вагон","Vagon","Carriage"],["важный","Muhim","Important"],["вариант","Variant","Option"],["вверх","Yuqoriga","Up"],["вдохновение","Ilhom","Inspiration"],["вдохновлять","Ilhomlantirmoq","To inspire"],["вдруг","To'satdan","Suddenly"],["ведать","Bilmoq","To know"],["ведь","Axir","After all"],["вежливый","Xushmuomala","Polite"],["везде","Hamma joyda","Everywhere"],["век","Asr","Century"],["великий","Buyuk","Great"],["вера","Ishonch, e'tiqod","Faith"],["верблюд","Tuya","Camel"],["верить","Ishonmoq","To believe"],["верный","Sodiq","Faithful"],["вероятно","Ehtimol","Probably"],["верх","Tepa","Top"],["вес","Vazn","Weight"],["веселиться","Xursandchilik qilmoq","To have fun"],["весенний","Bahorgi","Spring (adj.)"],["весна","Bahor","Spring"],["вести","Boshlamoq, yetaklamoq","To lead"],["весь","Butun","Whole"],["весёлый","Quvnoq","Cheerful"],["ветер","Shamol","Wind"],["вечер","Kechqurun","Evening"],["вечность","Abadiyat","Eternity"],["вечный","Abadiy","Eternal"],["вещь","Narsa","Thing"],["взгляд","Nigoh","Look"],["вздрагивать","Cho'chib ketmoq","To flinch"],["взять","Olmoq","To take"],["вид","Ko'rinish","View"],["видимый","Ko'rinadigan","Visible"],["виза","Viza","Visa"],["вилка","Sanchqi","Fork"],["вилять","Likillatmoq","To wag"],["вино","Vino","Wine"],["витамин","Vitamin","Vitamin"],["вкус","Ta'm","Taste"],["вкусный","Mazali","Tasty"],["власть","Hokimiyat","Power"],["влюбить","Sevdirmoq","To make fall in love"],["влюбляться","Sevib qolmoq","To fall in love"],["вместе","Birga","Together"],["вместо","O'rniga","Instead of"],["внешний","Tashqi","External"],["вниз","Pastga","Down"],["внизу","Pastda","Below"],["внимание","Diqqat","Attention"],["внутренний","Ichki","Internal"],["внутри","Ichida","Inside"],["вовсе","Umuman","At all"],["вода","Suv","Water"],["водоплавающий","Suvda suzuvchi","Aquatic"],["военный","Harbiy","Military"],["возбудить","Qo'zg'atmoq","To excite"],["возбуждать","Qo'zg'atmoq","To arouse"],["возбуждение","Hayajon","Excitement"],["возвращаться","Qaytmoq","To return"],["возвращение","Qaytish","Return"],["воздух","Havo","Air"],["возможный","Mumkin","Possible"],["возникать","Paydo bo'lmoq","To arise"],["возрадоваться","Quvonmoq","To rejoice"],["возраст","Yosh","Age"],["вой","Uvillash","Howl"],["война","Urush","War"],["вокзал","Vokzal","Railway station"],["вокруг","Atrofida","Around"],["вол","Ho'kiz","Ox"],["волк","Bo'ri","Wolf"],["волос","Soch","Hair"],["воля","Iroda","Will"],["вообще","Umuman","In general"],["вопрос","Savol","Question"],["воротник","Yoqa","Collar"],["восемнадцать","O'n sakkiz","Eighteen"],["восемьдесят","Sakson","Eighty"],["восемьсот","Sakkiz yuz","Eight hundred"],["воскресение","Yakshanba","Sunday"],["восток","Sharq","East"],["восхищаться","Hayratlanmoq","To admire"],["восхищение","Hayrat","Admiration"],["восход солнца","Quyosh chiqishi","Sunrise"],["восьмой","Sakkizinchi","Eighth"],["вот","Mana","Here is"],["впечатление","Taassurot","Impression"],["вполне","Butunlay","Quite"],["впрочем","Darvoqe","However"],["враг","Dushman","Enemy"],["враждебный","Dushmanona","Hostile"],["врач","Shifokor","Doctor"],["вред","Zarar","Harm"],["вредный; озорной","Zararli; sho'x","Harmful; naughty"],["временный","Vaqtinchalik","Temporary"],["время","Vaqt","Time"],["время 11 часов","Soat o'n bir","Eleven o'clock"],["время для измерений","O'lchash vaqti","Time for measurements"],["время от 0 ночи до 12 дня","Tungi 0 dan kunduzi 12 gacha","From midnight to noon"],["время по гринвичу","Grinvich vaqti","Greenwich time"],["всегда","Doim","Always"],["вскружить","Boshini aylantirmoq","To turn one's head"],["вспоминать","Eslamoq","To remember"],["вспомнить","Eslamoq","To recall"],["вставать","Turmoq","To get up"],["встреча","Uchrashuv","Meeting"],["встречать","Kutib olmoq","To meet"],["всякий","Har qanday","Any"],["всё","Hammasi","Everything"],["всё равный","Baribir","All the same"],["вторник","Seshanba","Tuesday"],["второй","Ikkinchi","Second"],["входить","Kirmoq","To enter"],["вчера","Kecha","Yesterday"],["вы","Siz","You"],["вы/твой/ваш","Siz, sizning","You, your"],["выбирать","Tanlamoq","To choose"],["вывод","Xulosa","Conclusion"],["вызывать","Chaqirmoq","To call, to cause"],["выигрыш","Yutuq","Win"],["вылетать","Uchib ketmoq","To fly out"],["выпуск","Bitiruv, son","Release, graduation"],["выручать","Yordamga kelmoq","To help out"],["высокий","Baland","Tall"],["высокомерный","Takabbur","Arrogant"],["выставка","Ko'rgazma","Exhibition"],["выходить","Chiqmoq","To go out"],["выходной","Dam olish kuni","Day off"],["г","G (harf)","G (letter)"],["гавканье","Vovullash","Barking"],["газета","Gazeta","Newspaper"],["где","Qayerda","Where"],["генерал","General","General"],["гений","Daho","Genius"],["главный","Asosiy","Main"],["глаз","Ko'z","Eye"],["глотать","Yutmoq","To swallow"],["глотать жадно","Ochko'zlik bilan yutmoq","To gulp"],["глупый","Ahmoq","Stupid"],["глухой","Kar","Deaf"],["глядеть","Qaramoq","To look"],["гнев","G'azab","Anger"],["гнездо","Uya","Nest"],["говорить","Gapirmoq","To speak"],["год","Yil","Year"],["голова","Bosh","Head"],["голод","Ochlik","Hunger"],["голос","Ovoz","Voice"],["гора","Tog'","Mountain"],["горазд","Usta, qodir","Good at"],["гордость","G'urur","Pride"],["гордый","Mag'rur","Proud"],["горевать","Qayg'urmoq","To grieve"],["город","Shahar","City"],["горький","Achchiq","Bitter"],["господин","Janob","Mister"],["гостиница","Mehmonxona","Hotel"],["гость","Mehmon","Guest"],["государство","Davlat","State"],["готовить","Ovqat pishirmoq","To cook"],["гражданин","Fuqaro","Citizen"],["грубый","Qo'pol","Rude"],["группа/компания","Guruh, kompaniya","Group, company"],["грустный","G'amgin","Sad"],["грязный","Iflos","Dirty"],["д","D (harf)","D (letter)"],["да","Ha","Yes"],["давать","Bermoq","To give"],["давление","Bosim","Pressure"],["давно","Ancha oldin","Long ago"],["даже","Hatto","Even"],["далёкий","Uzoq","Far"],["данный","Ushbu","Given"],["дать","Bermoq","To give"],["двадцать","Yigirma","Twenty"],["дважды","Ikki marta","Twice"],["две недели","Ikki hafta","Two weeks"],["две тысячи","Ikki ming","Two thousand"],["двенадцатый","O'n ikkinchi","Twelfth"],["двенадцать","O'n ikki","Twelve"],["дверь","Eshik","Door"],["двести","Ikki yuz","Two hundred"],["движение","Harakat","Movement"],["двор","Hovli","Yard"],["девочка","Qizcha","Little girl"],["девушка","Qiz","Girl"],["девяносто","To'qson","Ninety"],["девятнадцать","O'n to'qqiz","Nineteen"],["девятый","To'qqizinchi","Ninth"],["девятьсот","To'qqiz yuz","Nine hundred"],["действительно","Haqiqatan","Really"],["действовать","Harakat qilmoq","To act"],["декабрь","Dekabr","December"],["делать","Qilmoq","To do"],["делать выводы","Xulosa chiqarmoq","To draw conclusions"],["делать мелкий глоток","Ho'plamoq","To sip"],["дело","Ish","Matter"],["дельфин","Delfin","Dolphin"],["день","Kun","Day"],["день и ночь","Kechayu kunduz","Day and night"],["деньга","Pul","Money"],["дерево","Daraxt","Tree"],["держать","Ushlamoq","To hold"],["десна","Milk","Gum"],["десять","O'n","Ten"],["детский","Bolalar","Children's"],["дешёвый","Arzon","Cheap"],["диета","Parhez","Diet"],["дизайн","Dizayn","Design"],["дикое животное","Yovvoyi hayvon","Wild animal"],["динозавр","Dinozavr","Dinosaur"],["директор","Direktor","Director"],["дистресс","Qattiq tashvish","Distress"],["длинный","Uzun","Long"],["для","Uchun","For"],["до","-gacha","Until"],["до свидание","Xayr","Goodbye"],["добавлять","Qo'shmoq","To add"],["добро","Yaxshilik","Good"],["добро пожаловать!","Xush kelibsiz!","Welcome!"],["добропорядочность","Halollik","Decency"],["доверять","Ishonmoq","To trust"],["довольный","Mamnun","Satisfied"],["довольство","Mamnunlik","Contentment"],["договор","Shartnoma","Agreement"],["доктор","Doktor","Doctor"],["документ","Hujjat","Document"],["долгий","Uzoq","Long"],["должный","Lozim","Due"],["доллар","Dollar","Dollar"],["дом","Uy","House"],["домашнее животное","Uy hayvoni","Pet"],["доминантный","Hukmron","Dominant"],["доминировать","Ustunlik qilmoq","To dominate"],["домогаться","Shilqimlik qilmoq","To harass"],["домой","Uyga","Home"],["дорога","Yo'l","Road"],["дорогой","Qimmat, aziz","Expensive, dear"],["доставлять удовольствие","Zavq bermoq","To give pleasure"],["достаточный","Yetarli","Enough"],["достигать","Erishmoq","To achieve"],["дочь","Qiz (farzand)","Daughter"],["дрожать","Titramoq","To tremble"],["друг","Do'st","Friend"],["друг друг","Bir-biri","Each other"],["другой","Boshqa","Other"],["дружелюбный","Do'stona","Friendly"],["думать","O'ylamoq","To think"],["дух","Ruh","Spirit"],["душа","Qalb, jon","Soul"],["дятел","Qizilishton","Woodpecker"],["е","Ye (harf)","Ye (letter)"],["еда","Ovqat","Food"],["единственный","Yagona","Only"],["единый","Yagona","United"],["ежедневный","Kundalik","Daily"],["если/или","Agar, yoki","If, or"],["естественно","Tabiiyki","Naturally"],["ехать","Bormoq (transportda)","To go (by vehicle)"],["еще нет","Hali yo'q","Not yet"],["ещё","Yana","More"],["ж","J (harf)","Zh (letter)"],["жадно есть","Ochko'zlik bilan yemoq","To eat greedily"],["жадность","Ochko'zlik","Greed"],["жадный","Ochko'z","Greedy"],["жажда","Chanqoq","Thirst"],["жаждать","Tashna bo'lmoq","To crave"],["жалость","Achinish","Pity"],["жаль","Afsus","Pity"],["жарить","Qovurmoq","To fry"],["жаркий","Issiq","Hot"],["ждать","Kutmoq","To wait"],["же","-ku, axir","Indeed"],["жевать","Chaynamoq","To chew"],["желание","Istak","Wish"],["желать","Tilamoq","To wish"],["жена","Xotin","Wife"],["женатый","Uylangan","Married"],["женский","Ayollar","Female"],["женский туалет","Ayollar hojatxonasi","Women's toilet"],["женщина","Ayol","Woman"],["жестокий","Shafqatsiz","Cruel"],["живой","Tirik","Alive"],["животное","Hayvon","Animal"],["жираф","Jirafa","Giraffe"],["жить","Yashamoq","To live"],["журнал","Jurnal","Magazine"],["жуткий","Dahshatli","Creepy"],["жёлтый","Sariq","Yellow"],["жёсткий","Qattiq","Hard"],["з","Z (harf)","Z (letter)"],["за","Uchun, orqasida","For, behind"],["забирать","Olib ketmoq","To pick up"],["забота","G'amxo'rlik","Care"],["забывать","Unutmoq","To forget"],["заварочный чайник","Choynak","Teapot"],["зависеть","Bog'liq bo'lmoq","To depend"],["зависть","Hasad","Envy"],["завтра","Ertaga","Tomorrow"],["задавать","Bermoq (savol)","To ask (a question)"],["задача","Vazifa","Task"],["задерживать","Ushlab qolmoq","To delay"],["заказ","Buyurtma","Order"],["заканчивать","Tugatmoq","To finish"],["закон","Qonun","Law"],["закрывать","Yopmoq","To close"],["закуска перед едой","Gazak","Appetizer"],["зал","Zal","Hall"],["замечать","Payqamoq","To notice"],["занимать","Egallamoq","To occupy"],["заниматься","Shug'ullanmoq","To be engaged in"],["занятый","Band","Busy"],["запад","G'arb","West"],["запасливый","Tejamkor","Thrifty"],["записывать","Yozib olmoq","To write down"],["запоздалый","Kechikkan","Belated"],["заполнять","To'ldirmoq","To fill in"],["заставлять","Majbur qilmoq","To force"],["застенчивый","Uyatchan","Shy"],["затем; потом","Keyin","Then"],["затягивать","Cho'zmoq","To drag out"],["зачем","Nima uchun","What for"],["защита","Himoya","Protection"],["заявлять","Bayon qilmoq","To declare"],["заяц","Quyon","Hare"],["звать","Chaqirmoq","To call"],["звезда","Yulduz","Star"],["зверь","Yirtqich hayvon","Beast"],["звонить","Qo'ng'iroq qilmoq","To call (phone)"],["звук","Tovush","Sound"],["здесь/тут","Bu yerda","Here"],["здоровье","Sog'lik","Health"],["здравствуйте","Assalomu alaykum","Hello"],["зелёный","Yashil","Green"],["земля","Yer","Earth"],["зима","Qish","Winter"],["зло","Yovuzlik","Evil"],["злобный","Jahldor","Spiteful"],["злой","Jahldor, yovuz","Angry, evil"],["злость","Jahl","Anger"],["змея","Ilon","Snake"],["знак","Belgi","Sign"],["знакомить","Tanishtirmoq","To introduce"],["знакомый","Tanish","Acquaintance"],["значит","Demak","So"],["золотой","Oltin","Golden"],["зоопарк","Hayvonot bog'i","Zoo"],["зрелищный","Tomoshabop","Spectacular"],["зрение","Ko'rish","Eyesight"],["зуб","Tish","Tooth"],["и","Va","And"],["игра","O'yin","Game"],["играть","O'ynamoq","To play"],["идея","G'oya","Idea"],["идти","Yurmoq, bormoq","To go"],["из","-dan","From"],["из-за","Sababli","Because of"],["известно","Ma'lumki","Known"],["изменение","O'zgarish","Change"],["изменять","O'zgartirmoq","To change"],["измождённый","Holdan toygan","Exhausted"],["износить","Eskirtmoq","To wear out"],["изучать","O'rganmoq","To study"],["именно","Aynan","Exactly"],["иметь","Ega bo'lmoq","To have"],["импульс","Turtki","Impulse"],["имя","Ism","Name"],["иначе","Aks holda","Otherwise"],["инвалид","Nogiron","Disabled person"],["инициатива","Tashabbus","Initiative"],["инклюзивный","Inklyuziv","Inclusive"],["иногда","Ba'zan","Sometimes"],["иной","Boshqa","Different"],["иностранный","Chet el","Foreign"],["институт","Institut","Institute"],["интеллектуальный","Intellektual","Intellectual"],["интересный","Qiziqarli","Interesting"],["информация","Ma'lumot","Information"],["искать","Qidirmoq","To search"],["искренний","Samimiy","Sincere"],["искусство","San'at","Art"],["использовать","Foydalanmoq","To use"],["испортить","Buzmoq","To spoil"],["испуг","Qo'rquv","Fright"],["испуганный","Qo'rqib ketgan","Frightened"],["испытывать","Boshdan kechirmoq","To experience"],["истерика","Isteriya","Hysterics"],["история","Tarix, hikoya","History, story"],["исчезать","G'oyib bo'lmoq","To disappear"],["итог","Yakun","Result"],["й","Y (harf)","Y (letter)"],["к","K (harf)","K (letter)"],["каждый","Har bir","Every"],["как","Qanday","How"],["какой","Qanday","What kind"],["календарь","Taqvim","Calendar"],["камень","Tosh","Stone"],["каникулы","Ta'til","Vacation"],["канун","Arafa","Eve"],["карандаш","Qalam","Pencil"],["карта","Xarita","Map"],["картина","Rasm","Picture"],["касаться","Tegmoq","To touch"],["кафе","Kafe","Cafe"],["кафетерий","Kafeteriy","Cafeteria"],["качество","Sifat","Quality"],["квартира","Kvartira","Apartment"],["квитанция","Kvitansiya","Receipt"],["кино","Kino","Cinema"],["класс/кабинет/комната","Sinf, xona","Class, room"],["клевать","Cho'qimoq","To peck"],["клетка","Qafas","Cage"],["клиент","Mijoz","Client"],["клюв","Tumshuq","Beak"],["ключ","Kalit","Key"],["км","Kilometr","Kilometer"],["книга","Kitob","Book"],["когда","Qachon","When"],["коготь","Tirnoq, changal","Claw"],["коза","Echki","Goat"],["козёл","Taka","He-goat"],["количество","Miqdor","Quantity"],["команда","Jamoa","Team"],["комар","Chivin","Mosquito"],["комментарий","Izoh","Comment"],["компьютер","Kompyuter","Computer"],["конец","Oxir","End"],["конечно","Albatta","Of course"],["контроль","Nazorat","Control"],["копыто","Tuyoq","Hoof"],["корабль","Kema","Ship"],["коридор","Yo'lak","Corridor"],["коричневый","Jigarrang","Brown"],["корм для домашних животных","Uy hayvonlari ozuqasi","Pet food"],["кормить","Boqmoq","To feed"],["корова","Sigir","Cow"],["корона","Toj","Crown"],["короткий","Qisqa","Short"],["который","Qaysi","Which"],["кофе","Qahva","Coffee"],["кошка","Mushuk","Cat"],["край","Chet","Edge"],["крайний","Chekka","Extreme"],["красивый","Chiroyli","Beautiful"],["красноватый","Qizg'ish","Reddish"],["красный","Qizil","Red"],["краткий","Qisqa","Brief"],["креветка","Krevetka","Shrimp"],["крест","Xoch","Cross"],["кровь","Qon","Blood"],["крокодил","Timsoh","Crocodile"],["кролик","Quyon","Rabbit"],["кроме","-dan tashqari","Except"],["кротость","Yuvoshlik","Meekness"],["круг","Doira","Circle"],["кружка","Krujka","Mug"],["крыло","Qanot","Wing"],["крыса","Kalamush","Rat"],["кстати","Aytgancha","By the way"],["кто","Kim","Who"],["кубок","Kubok","Cup, trophy"],["кувшин","Ko'za","Jug"],["куда","Qayerga","Where to"],["культура","Madaniyat","Culture"],["купить","Sotib olmoq","To buy"],["курица","Tovuq","Chicken"],["курс","Kurs","Course"],["кусать","Tishlamoq","To bite"],["кусок","Bo'lak","Piece"],["кусок; тонкими слоями","Bo'lak; yupqa qatlam","Slice"],["л","L (harf)","L (letter)"],["лак","Lak","Varnish"],["ланч","Tushlik","Lunch"],["лебедь","Oqqush","Swan"],["лев","Sher","Lion"],["левый","Chap","Left"],["лежать","Yotmoq","To lie"],["лекарство","Dori","Medicine"],["ленивый","Dangasa","Lazy"],["ленность","Dangasalik","Laziness"],["лес","O'rmon","Forest"],["лето","Yoz","Summer"],["летучая мышь","Ko'rshapalak","Bat"],["ли","-mi","Whether"],["либо","Yoki","Or"],["линия","Chiziq","Line"],["лиса","Tulki","Fox"],["лист","Barg, varaq","Leaf, sheet"],["лить","Quymoq","To pour"],["лицемерный","Ikkiyuzlamachi","Hypocritical"],["лицензия/регистрация","Litsenziya, ro'yxatdan o'tish","License, registration"],["лицо","Yuz","Face"],["личные качества","Shaxsiy fazilatlar","Personal qualities"],["личный","Shaxsiy","Personal"],["лишний","Ortiqcha","Extra"],["лишь","Faqat","Only"],["логичный","Mantiqiy","Logical"],["ложиться","Yotmoq","To lie down"],["лондон","London","London"],["лопата","Belkurak","Shovel"],["лось","Bug'u (los)","Moose"],["лошадь","Ot","Horse"],["любовь","Sevgi","Love"],["любой","Istalgan","Any"],["любопытный","Qiziquvchan","Curious"],["лягушка","Qurbaqa","Frog"],["лёгкий","Yengil, oson","Light, easy"],["м","M (harf)","M (letter)"],["магазин","Do'kon","Shop"],["маленький","Kichkina","Small"],["мало","Kam","Little"],["мальчик","O'g'il bola","Boy"],["мама","Oyi","Mom"],["марка","Marka","Stamp, brand"],["масса","Massa","Mass"],["материал","Material","Material"],["мать","Ona","Mother"],["машина","Mashina","Car"],["мгновение","Lahza","Moment"],["медведь","Ayiq","Bear"],["медленный","Sekin","Slow"],["медуза","Meduza","Jellyfish"],["между","Orasida","Between"],["между тем","Ayni paytda","Meanwhile"],["международный","Xalqaro","International"],["менее","Kamroq","Less"],["мера","O'lchov","Measure"],["место","Joy","Place"],["место для пикника","Piknik joyi","Picnic spot"],["месяц","Oy","Month"],["метр","Metr","Meter"],["метро","Metro","Subway"],["миграция","Migratsiya","Migration"],["миленький","Yoqimtoy","Cute"],["миллион","Million","Million"],["милосердный","Rahmdil","Merciful"],["милый","Yoqimtoy","Sweet"],["минимум","Kamida","Minimum"],["минута","Daqiqa","Minute"],["мир","Dunyo, tinchlik","World, peace"],["мировой","Jahon","World (adj.)"],["мнение","Fikr","Opinion"],["много","Ko'p","Many"],["множество","Ko'plab","Multitude"],["модель","Model","Model"],["мой/наш","Mening, bizning","My, our"],["молодой","Yosh","Young"],["момент","Lahza","Moment"],["море","Dengiz","Sea"],["москва","Moskva","Moscow"],["мотивация","Motivatsiya","Motivation"],["мотивировать","Rag'batlantirmoq","To motivate"],["мочь","Qila olmoq","Can"],["мудрый","Dono","Wise"],["муж","Er","Husband"],["мужественность","Mardlik","Courage"],["мужской туалет","Erkaklar hojatxonasi","Men's toilet"],["мужчина","Erkak","Man"],["музей","Muzey","Museum"],["музыка","Musiqa","Music"],["мурашки","Et junjikishi","Goosebumps"],["мы","Biz","We"],["мысль","Fikr","Thought"],["мыть","Yuvmoq","To wash"],["мышь","Sichqon","Mouse"],["мятежный","Isyonkor","Rebellious"],["мёртвый","O'lik","Dead"],["н","N (harf)","N (letter)"],["на","Ustida, -ga","On"],["наблюдательность","Kuzatuvchanlik","Observation"],["наверное","Balki","Probably"],["наверху","Tepada","Upstairs"],["навсегда","Abadiy","Forever"],["наглость","Surbetlik","Impudence"],["над","Ustida","Above"],["надеяться","Umid qilmoq","To hope"],["надоедать","Jonga tegmoq","To annoy"],["назад","Orqaga","Back"],["назначенное время","Belgilangan vaqt","Appointed time"],["называть","Atamoq","To name"],["наивный","Sodda","Naive"],["наконец","Nihoyat","Finally"],["накрывать на стол","Dasturxon yozmoq","To set the table"],["налог","Soliq","Tax"],["написать","Yozmoq","To write"],["направление","Yo'nalish","Direction"],["например","Masalan","For example"],["напряжение","Zo'riqish","Tension"],["напугать","Qo'rqitmoq","To frighten"],["народ","Xalq","People"],["наружу","Tashqariga","Outside"],["населять","Istiqomat qilmoq","To inhabit"],["насколько","Qanchalik","How much"],["наслаждаться","Zavqlanmoq","To enjoy"],["настоящий","Haqiqiy","Real"],["наука","Fan","Science"],["нахальный","Surbet","Cheeky"],["находить","Topmoq","To find"],["находиться","Joylashmoq","To be located"],["нац","Milliy","National"],["национальность","Millat","Nationality"],["начало","Boshlanish","Beginning"],["начальник","Boshliq","Boss"],["начинать","Boshlamoq","To begin"],["нашествие","Bosqin","Invasion"],["не","Emas, yo'q","Not"],["не бояться","Qo'rqmaslik","Not to be afraid"],["не бывать","Bo'lmaslik","Never happen"],["не быть","Bo'lmaslik","Not to be"],["не верить","Ishonmaslik","Not to believe"],["не видеть","Ko'rmaslik","Not to see"],["не выносить","Toqat qilolmaslik","Can't stand"],["не выходить","Chiqmaslik","Not to go out"],["не говорить","Gapirmaslik","Not to speak"],["не давать","Bermaslik","Not to give"],["не делать","Qilmaslik","Not to do"],["не думать","O'ylamaslik","Not to think"],["не забывать","Unutmaslik","Not to forget"],["не замечать","Sezmaslik","Not to notice"],["не знать","Bilmaslik","Not to know"],["не иметь","Ega bo'lmaslik","Not to have"],["не любить","Yoqtirmaslik","To dislike"],["не любовь","Sevgi emas","Not love"],["не мочь","Qila olmaslik","Cannot"],["не надо","Kerak emas","Don't"],["не находить","Topmaslik","Not to find"],["не нравиться","Yoqmaslik","Not to like"],["не нужно","Kerak emas","Not needed"],["не обращать","E'tibor bermaslik","Not to pay attention"],["не ответ","Javob emas","No answer"],["не отвечать","Javob bermaslik","Not to answer"],["не очень","Unchalik emas","Not very"],["не получаться","Chiqmaslik, uddalay olmaslik","Not to work out"],["не помнить","Eslay olmaslik","Not to remember"],["не понимать","Tushunmaslik","Not to understand"],["не приходить","Kelmaslik","Not to come"],["не против","Qarshi emas","Don't mind"],["не работа","Ish emas","Not work"],["не работать","Ishlamaslik","Not to work"],["не сказать","Aytmaslik","Not to say"],["не слышать","Eshitmaslik","Not to hear"],["не смочь","Uddalay olmaslik","Couldn't"],["не стоить","Arzimaslik","Not worth"],["не уверенный","Ishonchsiz","Unsure"],["не узнавать","Tanimaslik","Not to recognize"],["не уметь","Bilmaslik (qila olmaslik)","Not to know how"],["не успевать","Ulgurmaslik","Not to make it in time"],["не хватать","Yetishmaslik","To lack"],["не хотеть","Xohlamaslik","Not to want"],["небо","Osmon","Sky"],["невиновный","Aybsiz","Innocent"],["невозможный","Imkonsiz","Impossible"],["недавно","Yaqinda","Recently"],["неделя","Hafta","Week"],["недобрый","Yomon niyatli","Unkind"],["недовольный","Norozi","Dissatisfied"],["нежный","Mayin","Tender"],["нежный мягкий","Mayin, yumshoq","Soft, gentle"],["некий","Qandaydir","A certain"],["некоторый","Ba'zi","Some"],["неловкий; неуклюжий","Noqulay; beo'xshov","Awkward; clumsy"],["нельзя","Mumkin emas","Not allowed"],["немедленный","Zudlik bilan","Immediate"],["немного","Biroz","A little"],["немой","Soqov","Mute"],["ненавидеть","Yomon ko'rmoq","To hate"],["необходимо","Zarur","Necessary"],["необходимый","Zarur","Necessary"],["неожиданный","Kutilmagan","Unexpected"],["непослушный","Itoatsiz","Disobedient"],["непреклонный","Qat'iy","Inflexible"],["неприятный","Yoqimsiz","Unpleasant"],["непрозрачность","Shaffof emaslik","Opacity"],["нерадивый","Beparvo","Negligent"],["нераскрашенный","Bo'yalmagan","Unpainted"],["нерв","Asab","Nerve"],["несколько","Bir nechta","Several"],["несчастие","Baxtsizlik","Misfortune"],["нет","Yo'q","No"],["неуважение","Hurmatsizlik","Disrespect"],["неудобный","Noqulay","Inconvenient"],["неудобство","Noqulaylik","Inconvenience"],["ни","Na","Neither"],["нибыть","Bo'lmaslik","Not to be"],["низкий","Past","Low"],["никак","Hech qanday qilib","In no way"],["никакой","Hech qanday","No (none)"],["никогда","Hech qachon","Never"],["никто","Hech kim","Nobody"],["ничего","Hech narsa","Nothing"],["ничто","Hech narsa","Nothing"],["но","Lekin","But"],["новость","Yangilik","News"],["новый","Yangi","New"],["нога","Oyoq","Leg"],["ноль","Nol","Zero"],["номер","Raqam","Number"],["нормальный","Normal","Normal"],["носить","Kiymoq","To wear"],["носорог","Karkidon","Rhinoceros"],["ночь","Tun","Night"],["ноябрь","Noyabr","November"],["нравиться","Yoqmoq","To like"],["нравственность","Axloq","Morality"],["ну","Xo'sh","Well"],["нуждаться","Muhtoj bo'lmoq","To need"],["нужно","Kerak","Need"],["нужный","Kerakli","Necessary"],["нью-йорк","Nyu-York","New York"],["о","O (harf)","O (letter)"],["оба","Ikkalasi","Both"],["обедать","Tushlik qilmoq","To have lunch"],["обезьяна","Maymun","Monkey"],["обеспокоить","Xavotirga solmoq","To worry"],["обещать","Va'da bermoq","To promise"],["обладать","Ega bo'lmoq","To possess"],["область","Viloyat","Region"],["облегчение","Yengillik","Relief"],["обманчивость","Aldamchilik","Deceptiveness"],["обмен","Almashish","Exchange"],["обнаруживать","Aniqlamoq","To discover"],["обнимать","Quchoqlamoq","To hug"],["образ","Obraz","Image"],["образование","Ta'lim","Education"],["образовать","Tashkil etmoq","To form"],["обращать","Qaratmoq","To turn (attention)"],["обращаться","Murojaat qilmoq","To address"],["обучать","O'qitmoq","To teach"],["обучение","Ta'lim","Training"],["общество","Jamiyat","Society"],["общий","Umumiy","Common"],["объект","Obyekt","Object"],["объективный","Xolis","Objective"],["объявление","E'lon","Announcement"],["объяснять","Tushuntirmoq","To explain"],["объятие","Quchoq","Hug"],["обычный","Oddiy","Usual"],["обязательный/должный","Majburiy","Mandatory"],["овца","Qo'y","Sheep"],["огромный","Ulkan","Huge"],["одалживать","Qarz bermoq","To lend"],["одарённый","Iste'dodli","Gifted"],["одежда","Kiyim","Clothes"],["одержимый","Berilib ketgan","Obsessed"],["одиннадцатый","O'n birinchi","Eleventh"],["одиннадцать","O'n bir","Eleven"],["одинокий","Yolg'iz","Lonely"],["однажды","Bir kuni","Once"],["однако","Biroq","However"],["одновременность","Bir vaqtdalik","Simultaneity"],["одновременный","Bir vaqtdagi","Simultaneous"],["оживлённый","Gavjum","Lively"],["ожидать","Kutmoq","To expect"],["озаботить","Tashvishga solmoq","To concern"],["означать","Anglatmoq","To mean"],["оказывать","Ko'rsatmoq (yordam)","To render"],["оказываться","Bo'lib chiqmoq","To turn out"],["окно","Deraza","Window"],["около","Yonida","Near"],["октябрь","Oktyabr","October"],["окунать","Botirmoq","To dip"],["олень","Bug'u","Deer"],["он/она/оно/они","U, ular","He, she, it, they"],["она","U (ayol)","She"],["они","Ular","They"],["онлайн","Onlayn","Online"],["опасный","Xavfli","Dangerous"],["операция","Operatsiya","Operation"],["описывать","Tasvirlamoq","To describe"],["оплата","To'lov","Payment"],["определять","Aniqlamoq","To determine"],["опыт","Tajriba","Experience"],["опять","Yana","Again"],["оранжевый","To'q sariq","Orange"],["организация","Tashkilot","Organization"],["оружие","Qurol","Weapon"],["орёл","Burgut","Eagle"],["оседать","Cho'kmoq","To settle"],["осень","Kuz","Autumn"],["основа","Asos","Basis"],["основной","Asosiy","Main"],["основной цвет","Asosiy rang","Primary color"],["особенно","Ayniqsa","Especially"],["особенный","Alohida","Special"],["особый","Maxsus","Particular"],["оставаться","Qolmoq","To stay"],["оставлять","Qoldirmoq","To leave"],["остальной","Qolgan","Remaining"],["останавливать","To'xtatmoq","To stop"],["останавливаться","To'xtamoq","To stop (oneself)"],["остановка","Bekat","Stop"],["осторожный","Ehtiyotkor","Careful"],["остроумие","Hozirjavoblik","Wit"],["острый","O'tkir","Sharp"],["от","-dan","From"],["отважиться","Jur'at qilmoq","To dare"],["ответ/сказать","Javob, aytmoq","Answer, to say"],["ответственный","Mas'uliyatli","Responsible"],["отвечать","Javob bermoq","To answer"],["отвратительный","Jirkanch","Disgusting"],["отвращение","Jirkanish","Disgust"],["отдавать","Qaytarib bermoq","To give back"],["отдел","Bo'lim","Department"],["отдельный","Alohida","Separate"],["отец","Ota","Father"],["отказ","Rad etish","Refusal"],["отказывать","Rad etmoq","To refuse"],["откладывать","Kechiktirmoq","To postpone"],["открывать","Ochmoq","To open"],["откуда","Qayerdan","Where from"],["откупоривать","Ochmoq (shisha)","To uncork"],["откусывание","Tishlab olish","Biting off"],["отличный","A'lo","Excellent"],["отмечать","Belgilamoq","To mark"],["относиться","Munosabatda bo'lmoq","To relate"],["отношение","Munosabat","Attitude"],["отправлять","Jo'natmoq","To send"],["отрицательный","Salbiy","Negative"],["отсутствие","Yo'qlik","Absence"],["оттенок","Tus","Shade"],["отчаиваться","Tushkunlikka tushmoq","To despair"],["отчаянный","Umidsiz","Desperate"],["официант","Ofitsiant","Waiter"],["охотный","Bajonidil","Willing"],["оценка","Baho","Grade"],["очередь","Navbat","Queue"],["очки","Ko'zoynak","Glasses"],["ошарашивать","Hayratga solmoq","To stun"],["ошеломлять","Dovdiratmoq","To overwhelm"],["ошибка","Xato","Mistake"],["ощущение","Sezgi","Feeling"],["п","P (harf)","P (letter)"],["павлин","Tovus","Peacock"],["пакет","Paket","Bag"],["палец","Barmoq","Finger"],["памятник","Haykal","Monument"],["память","Xotira","Memory"],["панда","Panda","Panda"],["папа","Dada","Dad"],["пара","Juft","Pair"],["парень","Yigit","Guy"],["парикмахерская","Sartaroshxona","Barbershop"],["паспорт","Pasport","Passport"],["паук","O'rgimchak","Spider"],["паучья сеть","O'rgimchak to'ri","Spider web"],["первый","Birinchi","First"],["переваривание","Hazm qilish","Digestion"],["переваривать","Hazm qilmoq","To digest"],["перевод","Tarjima","Translation"],["переводить","Tarjima qilmoq","To translate"],["перед","Oldida","Before"],["передавать","Uzatmoq","To pass"],["пересадка","O'tish (transport)","Transfer"],["переставать","To'xtatmoq","To stop doing"],["переход","O'tish joyi","Crossing"],["переходить","O'tmoq","To cross"],["перо","Pat","Feather"],["песня","Qo'shiq","Song"],["петух","Xo'roz","Rooster"],["петь","Qo'shiq aytmoq","To sing"],["печаль","Qayg'u","Sorrow"],["пингвин","Pingvin","Penguin"],["пир","Bazm","Feast"],["писать","Yozmoq","To write"],["письмо","Xat","Letter"],["пить","Ichmoq","To drink"],["питьевая вода","Ichimlik suvi","Drinking water"],["плавник","Suzgich","Fin"],["плакать","Yig'lamoq","To cry"],["план","Reja","Plan"],["плата за вход","Kirish to'lovi","Entrance fee"],["плохо","Yomon","Badly"],["плохой","Yomon","Bad"],["по","Bo'yicha","By, along"],["по часам","Soat bo'yicha","By the clock"],["повар","Oshpaz","Cook"],["поведение","Xulq","Behavior"],["поверхностный","Yuzaki","Superficial"],["повод","Bahona","Reason"],["повторять","Takrorlamoq","To repeat"],["погода","Ob-havo","Weather"],["под","Ostida","Under"],["подавлять","Bostirmoq","To suppress"],["подарок","Sovg'a","Gift"],["поддержка","Qo'llab-quvvatlash","Support"],["подлинный","Asl","Genuine"],["подниматься","Ko'tarilmoq","To rise"],["поднос","Patnis","Tray"],["подобно","Kabi","Like"],["подобный","O'xshash","Similar"],["подозревать","Shubha qilmoq","To suspect"],["подробный","Batafsil","Detailed"],["подруга","Dugona","Girlfriend"],["подстригать","Qirqmoq (soch)","To trim"],["подтверждение","Tasdiq","Confirmation"],["подумать","O'ylab ko'rmoq","To think over"],["подходить","Mos kelmoq, yaqinlashmoq","To suit, to approach"],["подымать","Ko'tarmoq","To lift"],["поезд","Poyezd","Train"],["поехать","Jo'namoq","To go (by vehicle)"],["позволять","Ruxsat bermoq","To allow"],["позвонить на сервис","Xizmatga qo'ng'iroq qilmoq","To call the service"],["поздний","Kech","Late"],["поздно","Kech","Late"],["позиция","Mavqe","Position"],["позор","Sharmandalik","Shame"],["поиск","Qidiruv","Search"],["пойти","Bormoq","To go"],["пока","Hozircha, xayr","While, bye"],["пока (что)","Hozircha","For now"],["показывать","Ko'rsatmoq","To show"],["покаяние","Tavba","Repentance"],["покрасить","Bo'yamoq","To paint"],["покраснеть","Qizarmoq","To blush"],["полагать","Hisoblamoq","To suppose"],["поле","Dala","Field"],["ползание","Emaklash","Crawling"],["политика","Siyosat","Politics"],["полиция","Politsiya","Police"],["полный","To'la","Full"],["половина","Yarim","Half"],["положение","Ahvol","Situation"],["положительный","Ijobiy","Positive"],["получать","Olmoq","To receive"],["получаться","Chiqmoq, uddalamoq","To work out"],["получающий удовольствие","Zavqlanayotgan","Enjoying"],["пользоваться","Foydalanmoq","To use"],["помесь","Duragay","Crossbreed"],["помнить","Eslab qolmoq","To remember"],["помогать","Yordam bermoq","To help"],["помощник повара","Oshpaz yordamchisi","Kitchen assistant"],["понедельник","Dushanba","Monday"],["понимать","Tushunmoq","To understand"],["попадать","Tushmoq, tegmoq","To get into, to hit"],["попугай","To'tiqush","Parrot"],["попытка","Urinish","Attempt"],["пора","Vaqt bo'ldi","It's time"],["порядок","Tartib","Order"],["посадка","Qo'nish, o'tirish","Landing, boarding"],["посещать","Tashrif buyurmoq","To visit"],["после","Keyin","After"],["последний","Oxirgi","Last"],["послушный","Itoatkor","Obedient"],["посмотреть","Qarab ko'rmoq","To look"],["посольство","Elchixona","Embassy"],["поставлять","Yetkazib bermoq","To supply"],["постепенный","Asta-sekin","Gradual"],["постоянный","Doimiy","Constant"],["поступать","Kirmoq (o'qishga), harakat qilmoq","To enroll, to act"],["посылать","Yubormoq","To send"],["пот","Ter","Sweat"],["потерять","Yo'qotmoq","To lose"],["потому","Shuning uchun","Because"],["потрясать","Larzaga solmoq","To shock"],["похоже","Shekilli","Looks like"],["почва","Tuproq","Soil"],["почему","Nega","Why"],["починять","Ta'mirlamoq","To repair"],["почка","Buyrak","Kidney"],["почта","Pochta","Post office"],["почти","Deyarli","Almost"],["поэтому","Shuning uchun","Therefore"],["появление","Paydo bo'lish","Appearance"],["правда","Haqiqat","Truth"],["правило","Qoida","Rule"],["правильный","To'g'ri","Correct"],["правительство","Hukumat","Government"],["право","Huquq","Right"],["правша","O'naqay","Right-handed"],["правый","O'ng","Right"],["прагматичный","Amaliy","Pragmatic"],["праздник","Bayram","Holiday"],["практика","Amaliyot","Practice"],["практически","Amalda","Practically"],["предать","Xiyonat qilmoq","To betray"],["предел","Chegara","Limit"],["предлагать","Taklif qilmoq","To offer"],["предложить тост","Qadah ko'tarmoq","To propose a toast"],["предпочитать","Afzal ko'rmoq","To prefer"],["представитель","Vakil","Representative"],["представлять","Tasavvur qilmoq, taqdim etmoq","To imagine, to present"],["предусмотрительный","Uzoqni ko'ra oladigan","Prudent"],["предыдущий","Oldingi","Previous"],["прежде","Avval","Before"],["президент","Prezident","President"],["презирать","Nafratlanmoq","To despise"],["презрение","Nafrat","Contempt"],["прекрасный","Ajoyib","Wonderful"],["пренебрежение","Mensimaslik","Neglect"],["при","Huzurida, paytida","At, during"],["прибывать","Yetib kelmoq","To arrive"],["привет","Salom","Hi"],["привозить","Olib kelmoq","To bring"],["привыкать","O'rganib qolmoq","To get used to"],["приглашение","Taklifnoma","Invitation"],["приезжать","Kelmoq","To come"],["прием пищи","Ovqatlanish","Meal"],["признавать","Tan olmoq","To admit"],["приличный","Odobli","Decent"],["пример/казаться","Misol; tuyulmoq","Example; to seem"],["примерный","Namunali, taxminiy","Exemplary, approximate"],["принимать/получать","Qabul qilmoq, olmoq","To accept, to receive"],["приносить","Olib kelmoq","To bring"],["принцип","Tamoyil","Principle"],["природа","Tabiat","Nature"],["приручать","Qo'lga o'rgatmoq","To tame"],["приходить","Kelmoq","To come"],["приходиться","To'g'ri kelmoq","To have to"],["причина","Sabab","Reason"],["причинять резкую боль","Qattiq og'ritmoq","To cause sharp pain"],["приятный","Yoqimli","Pleasant"],["приём","Qabul","Reception"],["про","Haqida","About"],["проблема","Muammo","Problem"],["пробовать","Tatib ko'rmoq","To try"],["проверка","Tekshiruv","Check"],["проверять","Tekshirmoq","To check"],["проводить","O'tkazmoq","To hold, to spend"],["программа","Dastur","Program"],["продавать","Sotmoq","To sell"],["продлевать","Uzaytirmoq","To extend"],["продлиться","Davom etmoq","To last"],["продолжать","Davom ettirmoq","To continue"],["продолжение","Davomi","Continuation"],["продолжительность","Davomiylik","Duration"],["продумывать","O'ylab chiqmoq","To think through"],["проект","Loyiha","Project"],["прозрачный","Shaffof","Transparent"],["произносить","Talaffuz qilmoq","To pronounce"],["происходить","Sodir bo'lmoq","To happen"],["проныра","Ayyor","Sly person"],["просить","So'ramoq","To ask"],["просто","Shunchaki","Simply"],["пространство","Makon","Space"],["против","Qarshi","Against"],["проходить","O'tmoq","To pass"],["процесс","Jarayon","Process"],["прошлый","O'tgan","Past"],["прощание","Xayrlashuv","Farewell"],["прощать","Kechirmoq","To forgive"],["прямо","To'g'ri","Straight"],["прямой","To'g'ri","Direct"],["птица","Qush","Bird"],["пункт","Punkt, band","Point"],["пустой","Bo'sh","Empty"],["пусть","Mayli","Let"],["путешествие","Sayohat","Journey"],["путешествовать","Sayohat qilmoq","To travel"],["путь","Yo'l","Way"],["пчела","Asalari","Bee"],["пылесос","Chang yutgich","Vacuum cleaner"],["пытаться","Urinmoq","To try"],["пятнадцать","O'n besh","Fifteen"],["пятница","Juma","Friday"],["пятый","Beshinchi","Fifth"],["пять год","Besh yil","Five years"],["пять тысяч","Besh ming","Five thousand"],["пятьдесят","Ellik","Fifty"],["пятьсот","Besh yuz","Five hundred"],["р","R (harf)","R (letter)"],["раб","Qul","Slave"],["работа","Ish","Work"],["работать","Ishlamoq","To work"],["рабочий","Ishchi","Worker"],["равно","Teng","Equal"],["рад","Xursand","Glad"],["радостный","Quvonchli","Joyful"],["раз","Marta","Time (once)"],["разбивать","Sindirmoq","To break"],["разве","Nahotki","Really?"],["развитие","Rivojlanish","Development"],["разгневать","G'azablantirmoq","To anger"],["разговор","Suhbat","Conversation"],["раздражать","Asabiga tegmoq","To irritate"],["различный","Turli","Various"],["размер","O'lcham","Size"],["разный","Har xil","Different"],["разочаровывать","Hafsalasini pir qilmoq","To disappoint"],["разрыдаться","Ho'ngrab yig'lab yubormoq","To burst into tears"],["разумный","Oqilona","Reasonable"],["разъярённый","G'azablangan","Furious"],["район","Tuman","District"],["ранее","Ilgari","Earlier"],["ранний","Erta","Early"],["рано","Erta","Early"],["расписание","Jadval","Schedule"],["распределять","Taqsimlamoq","To distribute"],["рассердиться","Jahli chiqmoq","To get angry"],["рассеянный","Parishonxotir","Absent-minded"],["рассказывать","Hikoya qilmoq","To tell"],["расслабление","Bo'shashish","Relaxation"],["расслабляться","Dam olmoq, bo'shashmoq","To relax"],["расстраивать","Xafa qilmoq","To upset"],["расстройство","Xafagarchilik","Upset"],["расти","O'smoq","To grow"],["растить","O'stirmoq","To grow, to raise"],["рвеность","G'ayrat","Zeal"],["реальный","Haqiqiy","Real"],["ребята","Bolalar","Guys"],["ребяческий","Bolalarcha","Childish"],["ребёнок","Bola","Child"],["ревнивый","Rashkchi","Jealous"],["редкий","Kamyob","Rare"],["результат","Natija","Result"],["рейс","Reys","Flight"],["река","Daryo","River"],["религия","Din","Religion"],["ремонт","Ta'mir","Repair"],["ресторан","Restoran","Restaurant"],["речь","Nutq","Speech"],["решать","Hal qilmoq","To decide"],["рог","Shox","Horn"],["родитель","Ota-ona","Parent"],["родиться","Tug'ilmoq","To be born"],["рождение","Tug'ilish","Birth"],["розовато-лиловый","Och binafsha","Mauve"],["розовый","Pushti","Pink"],["роль","Rol","Role"],["роман","Roman","Novel"],["россия","Rossiya","Russia"],["рот","Og'iz","Mouth"],["рубль","Rubl","Ruble"],["рука","Qo'l","Hand"],["руководитель","Rahbar","Leader"],["ручка","Ruchka","Pen"],["рыба","Baliq","Fish"],["рыдать","Ho'ngramoq","To sob"],["рынок","Bozor","Market"],["рычание","Irillash","Growl"],["рычать","Irillamoq","To growl"],["ряд","Qator","Row"],["с","S (harf)","S (letter)"],["с днем рождения","Tug'ilgan kuningiz bilan","Happy birthday"],["с тех пор как","-dan beri","Since"],["с я","Men bilan","With me"],["сайт","Sayt","Website"],["сам","O'zi","Self"],["самоанализ","O'z-o'zini tahlil","Self-analysis"],["самовосприятие","O'zini idrok etish","Self-perception"],["самоконтроль","O'zini tuta bilish","Self-control"],["самолёт","Samolyot","Airplane"],["самомнение","Manmanlik","Conceit"],["самообман","O'zini aldash","Self-deception"],["самоосознание","O'zini anglash","Self-awareness"],["самопроверка","O'zini tekshirish","Self-check"],["самый","Eng","The most"],["сарказм","Kinoya","Sarcasm"],["сбер","Sber","Sber"],["сверху","Yuqoridan","From above"],["свет","Yorug'lik","Light"],["свинья","Cho'chqa","Pig"],["свисток","Hushtak","Whistle"],["свобода","Erkinlik","Freedom"],["свободный/разрешение","Erkin; ruxsat","Free; permission"],["свой","O'z","One's own"],["связь","Aloqa","Connection"],["сдавать","Topshirmoq","To hand in"],["сделать","Qilmoq","To do"],["себя","O'zini","Oneself"],["север","Shimol","North"],["седьмой","Yettinchi","Seventh"],["сей пора","Hozirgacha","Till now"],["сейчас/сегодня","Hozir, bugun","Now, today"],["секунда","Soniya","Second"],["семнадцать","O'n yetti","Seventeen"],["семьдесят","Yetmish","Seventy"],["семьсот","Yetti yuz","Seven hundred"],["семья","Oila","Family"],["сентябрь","Sentyabr","September"],["сердитый","Jahldor","Angry"],["сердце","Yurak","Heart"],["серебро","Kumush","Silver"],["серый","Kulrang","Gray"],["сестра","Opa, singil","Sister"],["сеть","Tarmoq","Network"],["сзади","Orqada","Behind"],["сидеть","O'tirmoq","To sit"],["сила","Kuch","Strength"],["синий","Ko'k","Blue"],["система","Tizim","System"],["ситуация","Vaziyat","Situation"],["сквозь","Orqali","Through"],["скидка","Chegirma","Discount"],["сколько","Qancha","How much"],["скорбеть","Motam tutmoq","To mourn"],["скорый","Tezkor","Quick"],["скромный","Kamtar","Modest"],["скучать","Sog'inmoq, zerikmoq","To miss, to be bored"],["скучный","Zerikarli","Boring"],["слабость","Zaiflik","Weakness"],["слабый","Kuchsiz","Weak"],["следовать","Ergashmoq","To follow"],["следующий","Keyingi","Next"],["слепой","Ko'zi ojiz","Blind"],["слишком/очень","Juda","Too, very"],["словно","Go'yo","As though"],["слово","So'z","Word"],["сложный","Murakkab","Complex"],["сломать","Sindirmoq","To break"],["слон","Fil","Elephant"],["служба","Xizmat","Service"],["случаться","Sodir bo'lmoq","To happen"],["слушать","Tinglamoq","To listen"],["слышать","Eshitmoq","To hear"],["смелость","Jasorat","Courage"],["смерть","O'lim","Death"],["смех","Kulgi","Laughter"],["смешной","Kulgili","Funny"],["смеяться","Kulmoq","To laugh"],["смиряться","Ko'nikmoq","To resign oneself"],["смотреть/видеть","Qaramoq, ko'rmoq","To look, to see"],["смочь","Uddalamoq","To manage"],["смутить","Xijolat qilmoq","To embarrass"],["смысл","Ma'no","Meaning"],["сначала","Avval","First"],["снимать","Yechmoq, suratga olmoq","To take off, to film"],["снова","Yana","Again"],["собака","It","Dog"],["собачий домик","It uychasi","Doghouse"],["собирать","Yig'moq","To collect"],["собственный","O'z shaxsiy","Own"],["событие","Voqea","Event"],["совершать","Amalga oshirmoq","To commit"],["советовать","Maslahat bermoq","To advise"],["советский","Sovet","Soviet"],["современный","Zamonaviy","Modern"],["совсем","Butunlay","Completely"],["согласно","Muvofiq","According to"],["соглашаться","Rozi bo'lmoq","To agree"],["сожаление","Afsus","Regret"],["сожалеть","Afsuslanmoq","To regret"],["создавать","Yaratmoq","To create"],["создание","Yaratish","Creation"],["сознание","Ong","Consciousness"],["солнце","Quyosh","Sun"],["соль","Tuz","Salt"],["сомневаться","Shubhalanmoq","To doubt"],["сомнение","Shubha","Doubt"],["сон","Uyqu, tush","Sleep, dream"],["сообщение","Xabar","Message"],["сорок","Qirq","Forty"],["составлять","Tuzmoq","To compose"],["состояние","Holat","State"],["состоять","Iborat bo'lmoq","To consist"],["соты","Asalari mumi (sota)","Honeycomb"],["сохранять","Saqlamoq","To keep"],["социальный","Ijtimoiy","Social"],["сочувствие","Hamdardlik","Sympathy"],["союз","Ittifoq","Union"],["спасибо","Rahmat","Thank you"],["спать","Uxlamoq","To sleep"],["спектакль","Spektakl","Performance"],["специалист","Mutaxassis","Specialist"],["специальность","Mutaxassislik","Specialty"],["список","Ro'yxat","List"],["спокойный","Xotirjam","Calm"],["способ","Usul","Way"],["способность","Qobiliyat","Ability"],["способный","Qobiliyatli","Capable"],["справка","Ma'lumotnoma","Certificate"],["спрашивать","So'ramoq","To ask"],["сразу","Darhol","At once"],["среда","Chorshanba","Wednesday"],["среди","Orasida","Among"],["средний","O'rta","Middle"],["средство","Vosita","Means"],["срок","Muddat","Term"],["срочный","Shoshilinch","Urgent"],["ставить","Qo'ymoq","To put"],["становиться","Bo'lib qolmoq","To become"],["старание","Tirishqoqlik","Diligence"],["стараться","Harakat qilmoq","To try hard"],["старик","Chol","Old man"],["старый","Qari, eski","Old"],["статья","Maqola","Article"],["стена","Devor","Wall"],["сто","Yuz","Hundred"],["стоить","Turmoq (narx)","To cost"],["стойкость","Bardoshlilik","Resilience"],["стол","Stol","Table"],["столь","Shunchalik","So"],["стоп","To'xta","Stop"],["сторона","Tomon","Side"],["стоять","Turmoq","To stand"],["страдание","Azob","Suffering"],["страдать","Azob chekmoq","To suffer"],["страна","Mamlakat","Country"],["странный","G'alati","Strange"],["страсть","Ehtiros","Passion"],["страшный","Qo'rqinchli","Scary"],["строгий","Qattiqqo'l","Strict"],["строить","Qurmoq","To build"],["студент","Talaba","Student"],["стыдный","Uyatli","Shameful"],["суббота","Shanba","Saturday"],["суд","Sud","Court"],["судьба","Taqdir","Fate"],["суматоха","To'polon","Fuss"],["сумка","Sumka","Bag"],["сумма","Summa","Sum"],["сухой","Quruq","Dry"],["существо","Mavjudot","Creature"],["существование","Mavjudlik","Existence"],["существовать","Mavjud bo'lmoq","To exist"],["сфера","Soha","Sphere"],["сцена","Sahna","Stage"],["счастие","Baxt","Happiness"],["счастливый","Baxtli","Happy"],["считать","Sanamoq, hisoblamoq","To count, to consider"],["сын","O'g'il","Son"],["сюда","Bu yerga","Here (to)"],["сюрприз","Syurpriz","Surprise"],["т","T (harf)","T (letter)"],["таблетка","Tabletka","Pill"],["так","Shunday","So"],["так себе","O'rtacha","So-so"],["также","Shuningdek","Also"],["таки","Baribir","After all"],["такси","Taksi","Taxi"],["талант","Iste'dod","Talent"],["там/туда","U yerda, u yerga","There"],["тарелка","Likopcha","Plate"],["твёрдый","Qattiq","Solid"],["театр","Teatr","Theater"],["текст","Matn","Text"],["телефон","Telefon","Phone"],["тело","Tana","Body"],["тема/название","Mavzu, nom","Topic, title"],["темнота","Qorong'ilik","Darkness"],["теория","Nazariya","Theory"],["теперь","Endi","Now"],["терпение","Sabr","Patience"],["терпеть","Chidamoq","To endure"],["территория","Hudud","Territory"],["техника","Texnika","Technology"],["течение","Oqim","Current"],["тигр","Yo'lbars","Tiger"],["тип","Tur","Type"],["то","O'sha","That"],["товар","Mahsulot","Goods"],["тогда","O'shanda","Then"],["тоже","Ham","Too"],["только","Faqat","Only"],["торжественный","Tantanali","Solemn"],["тот","O'sha","That"],["тот же","Xuddi o'sha","The same"],["тот же самый (одинаковый)","Bir xil","The very same"],["точка","Nuqta","Point"],["точно","Aniq","Exactly"],["требование","Talab","Requirement"],["требовать","Talab qilmoq","To demand"],["тревога","Tashvish","Alarm"],["третий","Uchinchi","Third"],["три тысячи","Uch ming","Three thousand"],["тридцать","O'ttiz","Thirty"],["тринадцать","O'n uch","Thirteen"],["триста","Uch yuz","Three hundred"],["труд","Mehnat","Labor"],["трудный","Qiyin","Difficult"],["трус","Qo'rqoq","Coward"],["трусливый","Qo'rqoq","Cowardly"],["туфля","Tufli","Shoe"],["тщеславный","Shuhratparast","Vain"],["ты","Sen","You"],["тысяча","Ming","Thousand"],["тяжёлый","Og'ir","Heavy"],["тёмный","Qorong'i","Dark"],["тёплый","Iliq","Warm"],["у","U (harf)","U (letter)"],["у вы","Sizda bor","You have"],["у мы","Bizda bor","We have"],["у он","Unda bor (o'g'il)","He has"],["у она","Unda bor (qiz)","She has"],["у они","Ularda bor","They have"],["у ты","Senda bor","You have"],["у я","Menda bor","I have"],["убивать","O'ldirmoq","To kill"],["уверенный","Ishonchli","Confident"],["угол","Burchak","Corner"],["угрюмый","Qovog'i soliq","Gloomy"],["удаваться","Uddalamoq","To succeed"],["ударять","Urmoq","To hit"],["удивлять","Hayron qoldirmoq","To surprise"],["удовольствие","Zavq","Pleasure"],["уезжать","Jo'nab ketmoq","To leave"],["уж","Allaqachon","Already"],["ужасный","Dahshatli","Terrible"],["уже","Allaqachon","Already"],["узнавать","Bilib olmoq","To find out"],["указывать","Ko'rsatmoq","To point"],["улыбаться","Jilmaymoq","To smile"],["улыбка","Tabassum","Smile"],["ум","Aql","Mind"],["уметь/знать","Bilmoq","To know how"],["умирать","O'lmoq","To die"],["университет","Universitet","University"],["упасть","Yiqilmoq","To fall"],["управление","Boshqaruv","Management"],["уровень","Daraja","Level"],["уронить","Tushirib yubormoq","To drop"],["условие","Shart","Condition"],["услуга","Xizmat","Service"],["услышать","Eshitmoq","To hear"],["успевать","Ulgurmoq","To make it in time"],["успех","Muvaffaqiyat","Success"],["устраивать","Tashkil qilmoq","To arrange"],["утро","Ertalab","Morning"],["ухо","Quloq","Ear"],["уходить","Ketmoq","To leave"],["участие","Ishtirok","Participation"],["ученик","O'quvchi","Pupil"],["учитель","O'qituvchi","Teacher"],["учить","O'rgatmoq, o'rganmoq","To teach, to learn"],["ф","F (harf)","F (letter)"],["факс","Faks","Fax"],["факт","Fakt","Fact"],["фамилия","Familiya","Surname"],["фиолетовый","Binafsha","Purple"],["фирма","Firma","Firm"],["форма","Shakl","Form"],["фотография","Surat","Photo"],["футбол","Futbol","Football"],["х","X (harf)","Kh (letter)"],["характер","Xarakter","Character"],["хватать","Yetmoq, ushlamoq","To be enough, to grab"],["химия","Kimyo","Chemistry"],["хлеб","Non","Bread"],["ход","Yurish","Move"],["хозяин","Egasi","Owner"],["холод","Sovuq","Cold"],["холостой","Bo'ydoq","Single"],["хороший","Yaxshi","Good"],["хорошо","Yaxshi","Good"],["хотеть","Xohlamoq","To want"],["хоть","Hech bo'lmasa","At least"],["хотя","Garchi","Although"],["ц","Ts (harf)","Ts (letter)"],["цвет","Rang","Color"],["цветовой оттенок","Rang tusi","Hue"],["целый","Butun","Whole"],["цель","Maqsad","Goal"],["цемент","Sement","Cement"],["цена","Narx","Price"],["центр","Markaz","Center"],["ч","Ch (harf)","Ch (letter)"],["час","Soat","Hour"],["частый","Tez-tez","Frequent"],["часть","Qism","Part"],["часы","Soat","Clock"],["чашка","Piyola","Cup"],["человек","Odam","Person"],["чемодан","Chamadon","Suitcase"],["через","Orqali","Through"],["четверг","Payshanba","Thursday"],["четвёртый","To'rtinchi","Fourth"],["четыре тысячи","To'rt ming","Four thousand"],["четыреста","To'rt yuz","Four hundred"],["четырнадцать","O'n to'rt","Fourteen"],["чинить","Tuzatmoq","To fix"],["число","Son, sana","Number, date"],["чистый","Toza","Clean"],["читать","O'qimoq","To read"],["что","Nima","What"],["что-нибудь","Biror narsa","Something"],["чтобы","Uchun","In order to"],["чувствовать","His qilmoq","To feel"],["чудесный","Ajoyib","Wonderful"],["чужой","Begona","Strange"],["чуть-чуть","Ozgina","A little"],["чёрный","Qora","Black"],["ш","Sh (harf)","Sh (letter)"],["шаг","Qadam","Step"],["шестнадцать","O'n olti","Sixteen"],["шестой","Oltinchi","Sixth"],["шестьдесят","Oltmish","Sixty"],["школа","Maktab","School"],["шум","Shovqin","Noise"],["шутить","Hazillashmoq","To joke"],["щ","Shch (harf)","Shch (letter)"],["ъ","Qattiq belgi","Hard sign"],["ы","Y (harf)","Y (letter)"],["ь","Yumshoq belgi","Soft sign"],["э","E (harf)","E (letter)"],["экономика","Iqtisodiyot","Economy"],["экскурсия","Ekskursiya","Excursion"],["энергия","Energiya","Energy"],["этаж","Qavat","Floor"],["это","Bu","This"],["этот","Bu","This"],["ю","Yu (harf)","Yu (letter)"],["юг","Janub","South"],["я","Men","I"],["являться","Hisoblanmoq","To be"],["язык","Til","Language"],["ясный","Aniq, tiniq","Clear"],["ё","Yo (harf)","Yo (letter)"],["ёжик","Tipratikan","Hedgehog"]];   // [ruscha, o'zbekcha, inglizcha] — tartibi modeldagi sinflar tartibi bilan bir xil
+const RSLM_BY_RU = new Map(RSLM_WORDS.map(r => [r[0], r]));
+const RSL_T = 32, RSL_S = 224;
+const rslCanvas = document.createElement("canvas"); rslCanvas.width = rslCanvas.height = RSL_S;
+const rslCtx = rslCanvas.getContext("2d", { willReadFrequently: true });
+let rslFrames = [], rslWorker = null, rslReady = false, rslBusy = false, rslPending = null, rslLastCommit = { ru: "", t: 0 };
+// Model alohida oqimda (Web Worker) ishlaydi: tahlil paytida kamera va qo'l kuzatuvi qotib qolmaydi
+const RSL_WORKER_SRC = `
+importScripts("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js");
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+ort.env.wasm.numThreads = 1;
+let sess = null;
+async function getModel(url){
+  let cache = null;
+  try { cache = await caches.open("koprik-model-v1"); const hit = await cache.match(url); if (hit) return await hit.arrayBuffer(); } catch(e) {}
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Model yuklanmadi (HTTP " + res.status + ")");
+  const total = +res.headers.get("content-length") || 38759623, reader = res.body.getReader(), parts = []; let got = 0, last = 0;
+  for (;;){ const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
+    if (got - last > 1500000){ last = got; postMessage({ type: "progress", p: Math.min(99, Math.round(got / total * 100)) }); } }
+  const buf = new Uint8Array(got); let o = 0; for (const p of parts){ buf.set(p, o); o += p.length; }
+  try { if (cache) await cache.put(url, new Response(buf.slice().buffer)); } catch(e) {}
+  return buf.buffer;
+}
+onmessage = async e => {
+  const m = e.data;
+  try {
+    if (m.type === "load"){
+      const buf = await getModel(m.url);
+      sess = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+      postMessage({ type: "ready" });
+    } else if (m.type === "run"){
+      const t0 = performance.now();
+      const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor("float32", m.x, [1, 3, m.T, m.S, m.S]) });
+      const z = out[sess.outputNames[0]].data, mx = Math.max(...z); let sum = 0; const p = new Float32Array(z.length);
+      for (let i = 0; i < z.length; i++){ p[i] = Math.exp(z[i] - mx); sum += p[i]; }
+      const idx = [...p.keys()].sort((a, b) => p[b] - p[a]).slice(0, 6).map(i => [i, p[i] / sum]);
+      postMessage({ type: "result", id: m.id, top: idx, ms: performance.now() - t0 });
+    }
+  } catch(err){ postMessage({ type: "error", message: String(err && err.message || err) }); }
+};`;
+function rslStatus(t){ $("rslStatus").textContent = t; }
+function rslStart(){
+  if (rslWorker) return;
+  rslStatus("⏳ Model yuklanmoqda (~38 MB, faqat birinchi marta; keyin brauzer xotirasidan ochiladi)…");
+  try {
+    rslWorker = new Worker(URL.createObjectURL(new Blob([RSL_WORKER_SRC], { type: "text/javascript" })));
+  } catch(e){ rslStatus("Bu brauzer modelni ishga tushira olmadi: " + e.message); return; }
+  rslWorker.onmessage = e => {
+    const m = e.data;
+    if (m.type === "progress") rslStatus(`⏳ Model yuklanmoqda: ${m.p}%`);
+    else if (m.type === "ready"){ rslReady = true; rslStatus("✓ Model tayyor: 1 598 ta rus imo-ishorasini taniydi. Ishorani ko'rsating va qo'lingizni bir lahza to'xtating."); }
+    else if (m.type === "error"){ rslBusy = false; rslStatus("Model xatosi: " + m.message); if (!rslReady){ rslWorker.terminate(); rslWorker = null; } }
+    else if (m.type === "result") rslResult(m);
+  };
+  rslWorker.postMessage({ type: "load", url: RSLM_URL });
+}
+const rslOn = () => $("useModel").checked && rslReady;
+// Har bir kadr 224×224 ga kichraytirib saqlanadi (model shunday o'rgatilgan: RGB, 0..1, nisbat saqlanmaydi)
+function rslCapture(now){
+  if (!$("useModel").checked || !rslReady) { if (rslFrames.length) rslFrames = []; return; }
+  rslCtx.drawImage(video, 0, 0, RSL_S, RSL_S);
+  rslFrames.push({ t: now, d: rslCtx.getImageData(0, 0, RSL_S, RSL_S).data });
+  while (rslFrames.length && now - rslFrames[0].t > 6000) rslFrames.shift();
+}
+// Ishora oralig'idagi kadrlardan 32 tasini teng oraliqda olib, [1, 3, 32, 224, 224] tensoriga aylantiramiz
+function rslTensor(fr){
+  const T = RSL_T, N = RSL_S * RSL_S, x = new Float32Array(3 * T * N);
+  for (let k = 0; k < T; k++){
+    const d = fr[Math.min(fr.length - 1, Math.floor(k * fr.length / T))].d;
+    for (let i = 0, p = 0; i < N; i++, p += 4){
+      x[k * N + i] = d[p] / 255; x[T * N + k * N + i] = d[p + 1] / 255; x[2 * T * N + k * N + i] = d[p + 2] / 255;
+    }
+  }
+  return x;
+}
+let rslSeq = 0;
+function rslClassify(t0, t1){
+  if (!rslOn()) return;
+  const fr = rslFrames.filter(f => f.t >= t0 && f.t <= t1);
+  if (fr.length < 8) return;
+  if (rslBusy){ rslPending = [t0, t1]; return; }   // oldingi tahlil tugagach, eng oxirgi ishorani tahlil qilamiz
+  rslBusy = true; rslPending = null;
+  const x = rslTensor(fr);
+  $("src").textContent = "🧠 Model tahlil qilmoqda…";
+  rslWorker.postMessage({ type: "run", id: ++rslSeq, x, T: RSL_T, S: RSL_S }, [x.buffer]);
+}
+function rslResult(m){
+  rslBusy = false;
+  const top = m.top.map(([i, p]) => [RSLM_WORDS[i][0], p]);
+  const th = +$("modelTh").value / 100;
+  const best = top[0], show = top.filter(t => t[0] !== "no").slice(0, 4);
+  const name = ru => { const r = RSLM_BY_RU.get(ru); return r ? (lang === "ru" ? r[0] : lang === "uz" ? r[1] : r[2]) : ru; };
+  $("mdebug").textContent = `🧠 Model (${(m.ms / 1000).toFixed(1)} s): ` + top.slice(0, 4).map(([r, p]) => `${r === "no" ? "ishora yo'q" : name(r)} ${Math.round(p * 100)}%`).join(" · ");
+  const now = performance.now();
+  if (best[0] !== "no" && best[1] >= th && !(best[0] === rslLastCommit.ru && now - rslLastCommit.t < 1500)){
+    const it = { t: "rsl", ru: best[0], p: best[1], alts: show };
+    rslLastCommit = { ru: best[0], t: now };
+    commitWord(it); showUntil = now + 1200;
+    $("now").textContent = wordText(it); $("src").textContent = `🧠 Tayyor model ✓ (${Math.round(best[1] * 100)}%)`;
+    const bd = document.querySelector(".badge"); bd.classList.remove("flash"); void bd.offsetWidth; bd.classList.add("flash");
+  } else if (best[0] !== "no") $("src").textContent = `🧠 Model ishonchi past (${Math.round(best[1] * 100)}%), so'z qo'shilmadi`;
+  if (rslPending){ const [a, b] = rslPending; rslPending = null; rslClassify(a, b); }
+}
+$("useModel").onchange = () => {
+  try { localStorage.setItem("koprik_model", $("useModel").checked ? "1" : "0"); } catch(e) {}
+  if ($("useModel").checked) rslStart(); else rslStatus("Model o'chirilgan.");
+};
+$("modelTh").oninput = () => { $("modelVal").textContent = $("modelTh").value + "%"; };
+try { if (localStorage.getItem("koprik_model") === "1"){ $("useModel").checked = true; rslStart(); } } catch(e) {}
 
 let lastTime = -1, candKey = null, candSince = 0, locked = null;
 let deafLoop = false;
@@ -2666,9 +2839,15 @@ function loop(){
   if (video.currentTime !== lastTime){
     lastTime = video.currentTime;
     const now = performance.now();
+    rslCapture(now);
     const res = landmarker.detectForVideo(video, now);
     const hands = (res.landmarks || []).map((lm, i) => ({ lm, handed: res.handednesses?.[i]?.[0]?.categoryName }));
     const slots = assignTracks(hands, now);
+    // Tana har ikkinchi kadrda aniqlanadi (tezlik uchun); oraliq kadrlarda oxirgisi ishlatiladi
+    if (poser && (++poseTick % 2 === 0 || !curBody(now))){
+      try { const pr = poser.detectForVideo(video, now), p = pr.landmarks && pr.landmarks[0]; const bf = p ? bodyFrame(p) : null; if (bf){ body = bf; bodyAt = now; } } catch(e) {}
+    }
+    const bnow = curBody(now);
     draw(slots);
     const present = slots.filter(Boolean);
     const lm = present.length ? present[0].lm : null;
@@ -2676,11 +2855,11 @@ function loop(){
     if (present.length){
       // Qo'l kadrdan chiqib, qayta paydo bo'ldi: "sakrash"ni harakat deb hisoblamaslik uchun yangidan boshlaymiz
       if (now - lastHandAt > 300){ mbuf = []; seg = null; appearAt = now; }
-      lastHandAt = now; mbuf.push({ t: now, h: slots.map(h => h ? h.lm : null) });
+      lastHandAt = now; mbuf.push({ t: now, h: slots.map(h => h ? h.lm : null), p: bnow });
     }
     mbuf = mbuf.filter(x => now - x.t < 4300);
     if (recording){
-      recording.frames.push({ h: slots.map(h => h ? h.lm : null), hd: slots.map(h => h ? h.handed : null) });
+      recording.frames.push({ h: slots.map(h => h ? h.lm : null), hd: slots.map(h => h ? h.handed : null), p: bnow });
       if (now > recording.until) finishRecording();
     }
     // ---- Harakatli ishoralar: ishora boshlanishi va tugashini aniqlab, butun harakatni BIR MARTA taniymiz ----
@@ -2695,6 +2874,7 @@ function loop(){
     if (seg && !recording){
       const ended = now - seg.lastMove > 350, tooLong = now - seg.start > 4200;
       if (ended || tooLong){
+        const sStart = seg.start, sEnd = ended ? seg.lastMove + 150 : now; let dtwHit = false;
         const frames = mbuf.filter(x => x.t >= seg.start && x.t <= (ended ? seg.lastMove + 150 : now));
         seg = tooLong && !ended ? { start: now, lastMove: now } : null;
         if (hasMotion() && frames.length >= 8 && now > motionCooldown){
@@ -2706,13 +2886,15 @@ function loop(){
               $("mdebug").textContent = `Oxirgi harakat: eng yaqini "${best.label}" — masofa ${best.dist.toFixed(2)} (chegara ${th.toFixed(1)})` + (ok ? " ✓" : best.dist >= th ? " — chegaradan katta, qabul qilinmadi" : ` — "${best.secondLabel}" ga ham juda o'xshash (${best.second.toFixed(2)}), qabul qilinmadi`);
               if (ok){
                 const it = { t:"custom", label: best.label };
-                commitWord(it); motionCooldown = now + 300; showUntil = now + 1000;
+                commitWord(it); motionCooldown = now + 300; showUntil = now + 1000; dtwHit = true;
                 $("now").textContent = wordText(it); $("src").textContent = "Harakatli ishora ✓";
                 const bd = document.querySelector(".badge"); bd.classList.remove("flash"); void bd.offsetWidth; bd.classList.add("flash");
               }
             }
           }
         }
+        // Jamoa yozgan harakatli ishoralar orasida topilmadi: tayyor modelga beramiz
+        if (!dtwHit && sEnd - sStart > 300) rslClassify(sStart - 200, sEnd);
       }
     }
     // Qo'l harakatlanayotgan paytda qotgan ishoralar gapga qo'shilmaydi
@@ -2720,7 +2902,7 @@ function loop(){
     if (present.length === 2){
       // Ikki qo'l ko'rinib turibdi: avval ikki qo'lli qotgan ishoralar orasidan qidiramiz
       const [a, b] = present[0].lm[0].x <= present[1].lm[0].x ? [present[0].lm, present[1].lm] : [present[1].lm, present[0].lm];
-      const c2 = knn(staticVec2(a, b));
+      const c2 = knn(bnow ? staticVec2(a, b).concat(locOf(a, bnow), locOf(b, bnow)) : staticVec2(a, b));
       if (c2){ item = { t:"custom", label:c2 }; source = "O'rgatilgan ishora (ikki qo'l)"; lastTwo = { label: c2, t: now }; }
       // Bu kadrda ishonch yetmadi, lekin yaqinda tanilgan edi: bir qo'lli taxminga o'tib ketmaymiz
       else if (lastTwo.label && now - lastTwo.t < 350){ item = { t:"custom", label: lastTwo.label }; source = "O'rgatilgan ishora (ikki qo'l)"; }
@@ -2729,16 +2911,19 @@ function loop(){
       item = { t:"custom", label: lastTwo.label }; source = "O'rgatilgan ishora (ikki qo'l)";
     }
     if (lm && !item){
-      const vec = normalize(lm, present[0].handed);
+      const v0 = normalize(lm, present[0].handed);
+      const vec = bnow ? v0.concat(locOf(lm, bnow, present[0].handed === "Left" ? -1 : 1)) : v0;
       const c = knn(vec);
       if (c){ item = { t:"custom", label:c }; source = "O'rgatilgan ishora"; }
       else {
-        ruleId = $("useDemo").checked ? ruleClassify(lm) : null;
+        ruleId = null;
         if (ruleId && SIGN[ruleId]){ item = { t:"sign", id:ruleId }; source = lang === "uz" ? "Tayyor ishora" : "Tayyor ishora · " + SIGN[ruleId].w.uz; }
         else source = "Ishora aniqlanmadi";
       }
     }
     document.querySelectorAll(".sign").forEach(el => el.classList.toggle("on", el.dataset.id === ruleId));
+    $("zone").textContent = !poser ? "" : !bnow ? "📍 Yuz va yelkalaringiz kadrga tushsin (qo'lning joyini bilish uchun)"
+      : lm ? "📍 " + present.map(h => zoneOf(h.lm, bnow)).filter((z, i, a) => a.indexOf(z) === i).join(" · ") : "📍 Tana ko'rinmoqda";
     if (now < showUntil){ requestAnimationFrame(loop); return; }   // harakatli ishora natijasi ko'rinib tursin
     if (moving && item){ source = "Harakat… " + source; }
     update(item, source, moving);
@@ -3167,6 +3352,7 @@ Imo-ishora tilida grammatik qo'shimchalar yo'q va so'z tartibi boshqacha bo'lish
 Vazifa: har bir ishora uchun MAZMUNGA ENG MOS sinonimni tanlab, so'ralgan tilda tabiiy va grammatik to'g'ri gap tuz.
 Qoidalar: ishoralarning ma'nosini o'zgartirma; inkor ("yo'q", "emas", "kerak emas") va savol ma'nosini albatta saqla;
 yangi ma'lumot qo'shma; ishoralar tartibini mazmun uchun kerak bo'lsagina o'zgartir. Eng ehtimolli bitta gapni ber (qo'shimcha ikkitasini ham berishing mumkin, lekin eng mosi birinchi turishi shart).
+Ba'zi ishoralarni avtomatik model tanigan va "model taxminlari" berilgan (ehtimolligi bilan). Birinchisi eng ehtimolli, lekin u gap mazmuniga umuman mos kelmasa, mazmunga mos boshqa taxminni tanla.
 Javobni FAQAT JSON ko'rinishida yoz: {"variants": ["...", "..."]}`;
 async function aiChat(system, text, maxTokens = 400){
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -3186,7 +3372,9 @@ async function recommendSentence(auto){
   const sig = lastSig;
   const lines = words.map((w, i) => {
     const uz = synonyms(w, "uz"), ru = synonyms(w, "ru").filter(x => !uz.includes(x)), en = synonyms(w, "en").filter(x => !uz.includes(x));
-    return `${i + 1}. ${uz.join(", ")}` + (ru.length ? ` | ru: ${ru.join(", ")}` : "") + (en.length ? ` | en: ${en.join(", ")}` : "");
+    const g = w.t === "rsl" && w.alts && w.alts.length > 1
+      ? ` | model taxminlari: ${w.alts.map(([r, p]) => { const x = RSLM_BY_RU.get(r); return `${x ? x[1] : r} / ${r} ${Math.round(p * 100)}%`; }).join("; ")}` : "";
+    return `${i + 1}. ${uz.join(", ")}` + (ru.length ? ` | ru: ${ru.join(", ")}` : "") + (en.length ? ` | en: ${en.join(", ")}` : "") + g;
   }).join("\n");
   sentBusy = true; $("aiSentBtn").disabled = true; $("aiSentStatus").textContent = "✨ Gap tuzilmoqda…";
   try {
@@ -3209,7 +3397,9 @@ $("aiSentBtn").onclick = () => recommendSentence(false);
 // Ishoralardan keyin 2.5 soniya yangi ishora bo'lmasa, gap o'zi tavsiya qilinadi
 function scheduleSentence(){
   clearTimeout(sentTimer);
-  if (!$("autoSent").checked || words.length < 2 || !aiKey) return;
+  // Model so'zlari uchun faqat o'zbekcha/ruscha/inglizcha jadval bor: boshqa tilda bitta so'z bo'lsa ham AI tarjima qiladi
+  const needTr = !["uz", "ru", "en"].includes(lang) && words.some(w => w.t === "rsl");
+  if (!$("autoSent").checked || (words.length < 2 && !needTr) || !aiKey) return;
   sentTimer = setTimeout(() => { if (!finalText) recommendSentence(true); }, 2500);
 }
 
