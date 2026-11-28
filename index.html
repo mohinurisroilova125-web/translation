@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ko'prik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5fb; --card:#ffffff; --ink:#15172b; --muted:#5d6180;
+  --blue:#2f4cff; --blue2:#1d34d1; --sun:#ffc531; --red:#ff4d4d; --line:#e2e4f0;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+header{background:var(--blue);color:#fff;padding:18px max(4vw,16px)}
+header h1{margin:0;font-size:clamp(24px,3.4vw,36px);line-height:1.1}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+main{max-width:1240px;margin:0 auto;padding:20px max(3vw,12px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 2px 10px rgba(20,24,60,.06)}
+h2{font-size:18px;margin:0 0 12px}
+
+/* Kamera */
+.stage{position:relative;aspect-ratio:4/3;background:#0d0f1f;border-radius:14px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center;padding:20px;background:rgba(13,15,31,.85)}
+.overlay.hide{display:none}
+.badge{position:absolute;left:14px;bottom:14px;right:14px;display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.95);border-radius:14px;padding:10px 14px}
+.ring{--p:0;width:46px;height:46px;flex:none;border-radius:50%;background:conic-gradient(var(--sun) calc(var(--p)*1%),#e6e8f3 0);display:grid;place-items:center}
+.ring::after{content:"";width:34px;height:34px;border-radius:50%;background:#fff}
+.now{font-size:clamp(22px,3vw,32px);font-weight:700;line-height:1.1}
+.src{font-size:13px;color:var(--muted)}
+
+/* Gap */
+.sentence{min-height:84px;font-size:clamp(22px,2.6vw,30px);font-weight:500;padding:14px;border:2px dashed var(--line);border-radius:14px;margin-bottom:12px;word-break:break-word}
+.sentence:empty::before{content:"Ishoralar shu yerda gapga aylanadi…";color:#a3a6bf;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;background:#eceefa;color:var(--ink)}
+button:hover{background:#e0e3f7}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.primary{background:var(--blue);color:#fff}button.primary:hover{background:var(--blue2)}
+button.danger{background:#ffe6e6;color:#b42323}
+button:disabled{opacity:.5;cursor:not-allowed}
+.settings{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:14px;color:var(--muted);align-items:center}
+.settings input[type=range]{width:120px}
+
+/* Lug'at */
+.dict{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sign{border:1px solid var(--line);border-radius:12px;padding:10px;transition:background .2s,border-color .2s}
+.sign b{display:block;font-size:16px}
+.sign span{font-size:13px;color:var(--muted)}
+.sign.on{background:#fff6d6;border-color:var(--sun)}
+
+/* O'rgatish */
+label.f{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+input[type=text],textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
+.custom{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.custom li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.custom li b{flex:1}
+.custom li small{color:var(--muted)}
+.custom li button{min-height:36px;padding:0 10px}
+.status{font-size:14px;color:var(--muted);margin-top:8px;min-height:21px}
+.col{display:grid;gap:20px;align-content:start}
+details summary{cursor:pointer;font-weight:500;margin-top:12px}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+@media(prefers-reduced-motion:reduce){.sign{transition:none}}
+[hidden]{display:none!important}
+.sr-only{position:absolute;left:8px;top:8px;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;z-index:50}
+.sr-only:focus{width:auto;height:auto;clip:auto;padding:14px 20px;background:#ffd400;color:#000;font-size:20px;border-radius:12px}
+.home,.bview,.mode{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hint{max-width:1240px;margin:0 auto;padding:0 max(3vw,12px) 24px;color:var(--muted);font-size:15px}
+.hint b{color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header .t{flex:1 1 260px}
+header button{background:rgba(255,255,255,.16);color:#fff}
+header button:hover{background:rgba(255,255,255,.28)}
+
+/* Bosh sahifa */
+.home{max-width:1240px;margin:0 auto;padding:20px max(3vw,12px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;min-height:calc(100vh - 110px)}
+@media(max-width:1000px){.home{grid-template-columns:repeat(2,minmax(0,1fr))}.mode.bridge{grid-column:1/-1}}
+@media(max-width:700px){.home{grid-template-columns:minmax(0,1fr)}.mode{min-height:170px}.mode.blind{min-height:52vh}}
+.mode{display:flex;flex-direction:column;justify-content:flex-end;text-align:left;padding:28px;border-radius:24px;min-height:260px;gap:10px;font-weight:400}
+.mode b{font-size:clamp(26px,3.4vw,40px);line-height:1.1}
+.mode span{font-size:17px;opacity:.9}
+.mode .ic{font-size:56px;line-height:1;margin-bottom:auto}
+.mode.blind{background:#000;color:#ffd400}.mode.blind:hover{background:#1a1a1a}
+.mode.deaf{background:var(--blue);color:#fff}.mode.deaf:hover{background:var(--blue2)}
+.mode.bridge{background:linear-gradient(135deg,#000 0 48%,var(--blue) 52%);color:#fff}.mode.bridge:hover{filter:brightness(1.12)}
+.mode .tag{align-self:flex-start;background:#ffd400;color:#000;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}
+.bridgeNote{grid-column:1/-1;background:#000;color:#ffd400;border-radius:18px;padding:16px 20px;font-size:17px}
+.bridgeNote b{font-size:20px}
+.bview details{color:#e6e6e6;background:#111;border:1px solid #333;border-radius:14px;padding:12px 14px}
+.bview details summary{color:#ffd400;margin:0}
+.bview input{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid #555;background:#000;color:#fff;margin:6px 0 10px}
+.bview .ok{color:#7dff9a}
+
+/* Ko'zi ojizlar rejimi: yuqori kontrast */
+.bview{background:#000;color:#ffd400;min-height:calc(100vh - 80px);padding:16px max(3vw,12px)}
+.bwrap{max-width:900px;margin:0 auto;display:grid;gap:14px}
+.bstage{position:relative;aspect-ratio:16/10;max-height:46vh;width:100%;margin:0 auto;background:#111;border-radius:16px;overflow:hidden;border:2px solid #333}
+.bstage video,.bstage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bstage.mirror video,.bstage.mirror canvas{transform:scaleX(-1)}
+.bsay{font-size:clamp(22px,3.2vw,34px);font-weight:500;line-height:1.25;min-height:2.6em}
+.bbig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bview button{background:#ffd400;color:#000;font-weight:700;border-radius:18px;font-size:22px}
+.bview button:hover{background:#ffe45c}
+.bview button.big{min-height:120px;font-size:clamp(22px,3vw,30px)}
+.bview button.sec{background:#222;color:#ffd400;border:2px solid #ffd400;min-height:64px;font-size:19px}
+.bview button.sec[aria-pressed=true]{background:#ffd400;color:#000}
+.bview button.listening{background:#ff4d4d;color:#fff}
+.bview .help{color:#e6e6e6;font-size:16px}
+.bview .help b{color:#ffd400}
+.bstart{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.85);text-align:center;padding:16px}
+.heard{min-height:110px;font-size:clamp(26px,3.4vw,40px);font-weight:700;line-height:1.2;padding:14px;border-radius:14px;background:#fff8dc;margin-bottom:12px;word-break:break-word}
+.heard:empty::before{content:"Eshitadigan odamning gapi shu yerda katta harflarda chiqadi…";color:#a39b7a;font-weight:400;font-size:18px}
+button.listening{background:var(--red)!important;color:#fff!important}
+.rslbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.rslbar input{flex:1 1 200px}
+.rslbar span{font-size:14px;color:var(--muted)}
+.rsl{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:460px;overflow:auto}
+.rsl li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.rsl li.done{background:#effaf1;border-color:#a8dfb3}
+.rsl b{display:block}.rsl small{color:var(--muted);font-size:13px}
+.rsl a,.rsl button{min-height:40px;padding:0 12px;border-radius:10px;font-size:14px;display:inline-flex;align-items:center;text-decoration:none;font-weight:500}
+.rsl a{background:#eceefa;color:var(--ink)}
+.rsl button.recording{background:var(--red);color:#fff}
+.mdebug{font-size:13px;color:var(--muted);margin-top:6px;min-height:20px}
+.flash{animation:fl .6s}@keyframes fl{from{background:#fff1b8}to{background:rgba(255,255,255,.95)}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+</style>
+</head>
+<body>
+<button class="sr-only" id="srBlind">Ko'zi ojizlar uchun: ovozli yordamchini yoqish</button>
+<div class="sr-only" id="announce" aria-live="assertive"></div>
+<header>
+  <div class="t">
+    <h1>Ko'prik</h1>
+    <p id="subtitle">Kar va ko'zi ojiz insonlar uchun muloqot yordamchisi</p>
+  </div>
+  <button id="homeBtn" hidden>⟵ Rejimni almashtirish</button>
+</header>
+
+<section class="home" id="homeView">
+  <button class="mode blind" id="goBlind" aria-label="Ko'zi ojizlar rejimi. Ilova atrofdagi narsalarni ovoz chiqarib aytadi.">
+    <div class="ic" aria-hidden="true">👁</div>
+    <b>Ko'rishim qiyin</b>
+    <span>Ilova atrofingizdagi narsalarni aytadi, yo'lda to'siqdan ogohlantiradi va matnni o'qib beradi. Ovoz bilan boshqariladi.</span>
+  </button>
+  <button class="mode deaf" id="goDeaf">
+    <div class="ic" aria-hidden="true">🤟</div>
+    <b>Eshitishim qiyin</b>
+    <span>Imo-ishoralar ovoz va matnga, eshitadigan odamning gapi esa katta matnga aylanadi.</span>
+  </button>
+  <button class="mode bridge" id="goBridge">
+    <div class="ic" aria-hidden="true">🤟↔👁</div>
+    <span class="tag">Yangi</span>
+    <b>Kar ↔ ko'zi ojiz muloqoti</b>
+    <span>Kar odam imo-ishora qiladi, ko'zi ojiz odam uni eshitadi. Ko'zi ojiz odam gapiradi, kar odam uni o'qiydi. Bitta telefon, ikki inson.</span>
+  </button>
+</section>
+
+<p class="hint" id="homeHint"><b>Ko'zi ojiz foydalanuvchi uchun:</b> ekranning istalgan joyiga bir marta bosing, ilova ovoz bilan yo'l-yo'riq beradi.
+Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi ochiladi. Ilova oxirgi tanlangan rejimni eslab qoladi.</p>
+
+<section class="bview" id="blindView" hidden>
+  <div class="bwrap">
+    <div class="bstage" id="bstage">
+      <video id="bvideo" playsinline muted></video>
+      <canvas id="bcanvas"></canvas>
+      <div class="bstart" id="bstart">
+        <div>
+          <p id="bstartText" style="font-size:22px;margin:0 0 16px">Boshlash uchun ekranning istalgan joyiga bosing</p>
+          <button class="big" id="bstartBtn" style="padding:0 40px">▶ Boshlash</button>
+        </div>
+      </div>
+    </div>
+    <div class="bsay" id="bsay" aria-live="assertive"></div>
+    <div class="bbig">
+      <button class="big" id="describeBtn">Atrofda nima bor?</button>
+      <button class="big" id="micBtn">🎤 Gapiring</button>
+    </div>
+    <div class="bbig">
+      <button class="sec" id="guideBtn" aria-pressed="false">Yo'l kuzatuvi: o'chiq</button>
+      <button class="sec" id="aiGuideBtn" aria-pressed="false">AI yo'lboshchi: o'chiq</button>
+    </div>
+    <div class="bbig">
+      <button class="sec" id="lightBtn">Svetofor qanday?</button>
+      <button class="sec" id="readBtn">Matnni o'qish</button>
+    </div>
+    <p class="help"><b>Istalgan savolni bering:</b> "Nechta zina bor?", "Svetofor qanday, yursam bo'ladimi?", "Bu necha so'mlik pul?", "Qaysi tomonga yursam bo'ladi?", "Bu qanday dori?"<br>
+    <b>Buyruqlar:</b> "Atrofda nima bor", "Matnni o'qi", "Yo'lni kuzat", "To'xta", "Takrorla", "Yordam".<br>
+    <b>Klaviatura:</b> Probel — atrof, M — gapirish, G — yo'l kuzatuvi, A — AI yo'lboshchi, R — matn o'qish.</p>
+    <details id="aiBox">
+      <summary>AI sozlamalari (zina, svetofor taymeri, pul va istalgan savol uchun)</summary>
+      <p>Ilova savolni va kameradagi rasmni Claude AI'ga yuboradi. Buning uchun Anthropic API kaliti kerak: console.anthropic.com saytidan olinadi. Kalit faqat shu brauzerda saqlanadi.</p>
+      <label>API kaliti<input type="password" id="aiKey" placeholder="sk-ant-..." autocomplete="off"></label>
+      <label>Model<input type="text" id="aiModel"></label>
+      <button class="sec" id="aiSave" style="min-height:48px;padding:0 20px">Saqlash</button> <span id="aiState"></span>
+    </details>
+  </div>
+</section>
+
+<main id="deafView" hidden>
+  <div class="bridgeNote" id="bridgeNote" hidden>
+    <b>Muloqot rejimi.</b> Telefonni ikkingiz o'rtasiga qo'ying. <b>Kar inson:</b> kameraga imo-ishora qiling, ilova uni ovoz chiqarib aytadi.
+    <b>Ko'zi ojiz inson:</b> shunchaki gapiring, gapingiz pastdagi sariq maydonda katta harflar bilan chiqadi.
+  </div>
+  <div class="col">
+    <section class="card">
+      <div class="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="overlay" id="overlay">
+          <div>
+            <p id="overlayText" style="font-size:18px;margin:0 0 14px">Kamerani yoqing va qo'lingizni ko'rsating</p>
+            <button class="primary" id="startBtn">▶ Kamerani yoqish</button>
+          </div>
+        </div>
+        <div class="badge">
+          <div class="ring" id="ring"></div>
+          <div>
+            <div class="now" id="now" dir="auto">—</div>
+            <div class="src" id="src">Qo'l topilmadi</div>
+          </div>
+        </div>
+      </div>
+      <div class="settings">
+        <label>Tarjima tili:
+          <select id="lang" style="font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);padding:0 8px">
+            <option value="uz">O'zbekcha</option><option value="en">English</option><option value="ru">Русский</option>
+            <option value="tr">Türkçe</option><option value="ko">한국어</option><option value="ar">العربية</option>
+            <option value="de">Deutsch</option><option value="zh">中文</option>
+          </select>
+        </label>
+        <label>Ushlab turish vaqti: <input type="range" id="holdMs" min="400" max="2000" step="100" value="900"> <span id="holdVal">0.9 s</span></label>
+        <label><input type="checkbox" id="autoSpeak" checked> Har bir so'zni ovozda aytish</label>
+        <label>Harakatli ishora chegarasi: <input type="range" id="motionTh" min="0.4" max="3" step="0.1" value="1.2"> <span id="motionVal">1.2</span></label>
+      </div>
+      <div class="mdebug" id="mdebug"></div>
+    </section>
+
+    <section class="card">
+      <h2>Gap</h2>
+      <div class="sentence" id="sentence" dir="auto" aria-live="polite"></div>
+      <div class="note" id="sentenceUz" style="margin:-4px 0 12px"></div>
+      <div class="row">
+        <button class="primary" id="speakBtn">🔊 O'qib berish</button>
+        <button id="undoBtn">⌫ Oxirgi so'z</button>
+        <button id="copyBtn">Nusxa olish</button>
+        <button class="danger" id="clearBtn">Tozalash</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Eshitadigan odam javob bersin</h2>
+      <div class="heard" id="heard" dir="auto" aria-live="polite"></div>
+      <div class="row">
+        <button class="primary" id="hearBtn">🎤 Gapirishni boshlash</button>
+        <button id="heardClear">Tozalash</button>
+      </div>
+      <p class="note">Gapni tanlangan tarjima tilida tinglaydi. Mikrofon ruxsati va internet kerak.</p>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" id="cloudCard">
+      <h2>☁ Jamoa bazasi</h2>
+      <div class="status" id="cloudStatus" style="margin:0 0 10px"></div>
+      <div id="cloudFeed" class="note" style="margin:0 0 10px"></div>
+      <div class="row">
+        <button id="cloudRefresh">↻ Yangilash</button>
+        <button id="cloudUpload">Bu kompyuterdagi ishoralarni bazaga yuklash</button>
+      </div>
+      <details id="cloudBox">
+        <summary>Ulanish sozlamalari</summary>
+        <p class="note">Bir marta sozlanadi. Jamoaning har bir a'zosi o'z ismini yozadi. Jamoa kodi faqat sizlarda bo'ladi: kodsiz odam so'z qo'sha olmaydi, faqat foydalana oladi.</p>
+        <label class="f" for="cUrl">Supabase Project URL</label><input type="text" id="cUrl" placeholder="https://xxxx.supabase.co">
+        <label class="f" for="cKey" style="margin-top:8px">Publishable kalit</label><input type="text" id="cKey" placeholder="sb_publishable_..." autocomplete="off">
+        <label class="f" for="cCode" style="margin-top:8px">Jamoa kodi</label><input type="text" id="cCode" placeholder="masalan: koprik-2026" autocomplete="off">
+        <label class="f" for="cName" style="margin-top:8px">Ismingiz</label><input type="text" id="cName" placeholder="masalan: Aziz">
+        <div class="row" style="margin-top:10px"><button class="primary" id="cSave">Saqlash va ulanish</button></div>
+      </details>
+    </section>
+
+    <section class="card" id="rslCard">
+      <h2>Rus imo-ishora tili (RSL) lug'ati</h2>
+      <p class="note" style="margin-top:0">O'zbekistonda kar insonlar asosan rus imo-ishora tilidan foydalanadi. Har bir so'z uchun:
+      <b>1)</b> "Video"ni bosib, Spreadthesign'da ishorani ko'ring; <b>2)</b> "Yozib olish"ni bosing va 3 soniyadan keyin ishorani 2 soniya davomida takrorlang.
+      Harakatli ishoralarni 3 martadan, iloji bo'lsa jamoaning turli a'zolari yozib olsin.</p>
+      <div class="rslbar">
+        <input type="text" id="rslSearch" placeholder="Qidirish: so'z yoki слово">
+        <span id="rslProgress"></span>
+      </div>
+      <div class="status" id="rslStatus" style="margin:0 0 8px"></div>
+      <ul class="rsl" id="rslList"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Tayyor ishoralar (22 ta)</h2>
+      <div class="dict" id="dict"></div>
+      <p class="note">Bu demo lug'at. Rasmiy o'zbek imo-ishora tili so'zlarini pastdagi bo'limda o'zingiz o'rgatishingiz mumkin.</p>
+    </section>
+
+    <section class="card">
+      <h2>O'z ishorangizni o'rgating</h2>
+      <label class="f" for="newLabel">Ishora nomi (masalan: Rahmat, Ona, Suv)</label>
+      <div class="row">
+        <input type="text" id="newLabel" placeholder="So'z yoki ibora" style="flex:1 1 180px">
+        <button class="primary" id="recBtn">● Yozib olish</button>
+      </div>
+      <label class="f" for="newTr" style="margin-top:10px">Tarjimalar (ixtiyoriy), masalan: <code>en=Thank you; ru=Спасибо</code></label>
+      <input type="text" id="newTr" placeholder="en=...; ru=...; tr=...">
+      <div class="status" id="recStatus">Nom yozing va tugmani bosing. 3 soniyadan keyin 2 soniya yoziladi: qo'l qimirlasa harakatli, qimirlamasa qotgan ishora sifatida saqlanadi.</div>
+      <ul class="custom" id="customList"></ul>
+      <details>
+        <summary>Ma'lumotlarni eksport/import qilish</summary>
+        <p class="note">O'rgatilgan ishoralarni boshqa kompyuterga ko'chirish uchun matnni nusxalang yoki joylashtiring.
+        Slovo datasetidan <code>koprik_slovo.py</code> skripti bilan yasalgan faylni shu yerdan yuklang.</p>
+        <label class="f" for="ioFile">JSON faylni yuklash</label>
+        <input type="file" id="ioFile" accept=".json,application/json" style="margin-bottom:10px">
+        <textarea id="io"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="exportBtn">Eksport</button>
+          <button id="importBtn">Import</button>
+        </div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { HandLandmarker, ObjectDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+{
+const $ = id => document.getElementById(id);
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+
+// ---------- Tillar ----------
+const LANGS = ["uz","en","ru","tr","ko","ar","de","zh"];
+const VOICE = { uz:"uz-UZ", en:"en-US", ru:"ru-RU", tr:"tr-TR", ko:"ko-KR", ar:"ar-SA", de:"de-DE", zh:"zh-CN" };
+let lang = "uz";
+try { const l = localStorage.getItem("imo_lang"); if (LANGS.includes(l)) lang = l; } catch(e) {}
+$("lang").value = lang;
+
+// ---------- Tayyor ishoralar: [id, qanday ko'rsatiladi, uz, en, ru, tr, ko, ar, de, zh] ----------
+const RAW = [
+  ["open_up",  "Ochiq kaft, barmoqlar yuqoriga", "Salom","Hello","Привет","Merhaba","안녕하세요","مرحبا","Hallo","你好"],
+  ["open_side","Ochiq kaft, barmoqlar yon tomonga", "Xayr","Goodbye","До свидания","Hoşça kal","안녕히 가세요","مع السلامة","Tschüss","再见"],
+  ["open_down","Ochiq kaft, barmoqlar pastga", "Sekinroq","Slow down","Помедленнее","Daha yavaş","천천히","ببطء","Langsamer","慢一点"],
+  ["four",     "To'rt barmoq ochiq, bosh barmoq yopiq", "Rahmat","Thank you","Спасибо","Teşekkürler","감사합니다","شكرا","Danke","谢谢"],
+  ["thumbup",  "Bosh barmoq yuqoriga", "Ha","Yes","Да","Evet","네","نعم","Ja","是"],
+  ["thumbdn",  "Bosh barmoq pastga", "Yo'q","No","Нет","Hayır","아니요","لا","Nein","不"],
+  ["thumbside","Bosh barmoq yon tomonga", "Siz","You","Вы","Siz","당신","أنت","Sie","您"],
+  ["ok",       "Bosh va ko'rsatkich barmoq halqa", "Yaxshi","Good","Хорошо","İyi","좋아요","جيد","Gut","好"],
+  ["L",        "Bosh + ko'rsatkich barmoq (L shakli)", "Men","I","Я","Ben","저","أنا","Ich","我"],
+  ["one_up",   "Ko'rsatkich barmoq yuqoriga", "Kuting","Wait","Подождите","Bekleyin","기다려 주세요","انتظر","Warten Sie","请等一下"],
+  ["one_side", "Ko'rsatkich barmoq yon tomonga", "U yerda","There","Там","Orada","저기","هناك","Dort","那里"],
+  ["one_down", "Ko'rsatkich barmoq pastga", "Shu yerda","Here","Здесь","Burada","여기","هنا","Hier","这里"],
+  ["peace",    "Ko'rsatkich + o'rta barmoq (V)", "Tinchlik","Peace","Мир","Barış","평화","السلام","Frieden","和平"],
+  ["peace_t",  "V + bosh barmoq", "Kechirasiz","Sorry","Извините","Özür dilerim","죄송합니다","آسف","Entschuldigung","对不起"],
+  ["three",    "Ko'rsatkich, o'rta, nomsiz barmoq", "Do'stim","Friend","Друг","Arkadaş","친구","صديق","Freund","朋友"],
+  ["three_t",  "Uch barmoq + bosh barmoq", "Oila","Family","Семья","Aile","가족","عائلة","Familie","家人"],
+  ["ily",      "Bosh, ko'rsatkich, jimjiloq", "Seni sevaman","I love you","Я тебя люблю","Seni seviyorum","사랑해요","أحبك","Ich liebe dich","我爱你"],
+  ["call",     "Bosh barmoq + jimjiloq", "Qo'ng'iroq qiling","Call me","Позвоните мне","Beni ara","전화해 주세요","اتصل بي","Ruf mich an","给我打电话"],
+  ["rock",     "Ko'rsatkich + jimjiloq", "Zo'r","Awesome","Круто","Harika","멋져요","رائع","Super","太棒了"],
+  ["pinky",    "Faqat jimjiloq", "Suv","Water","Вода","Su","물","ماء","Wasser","水"],
+  ["food",     "O'rta, nomsiz, jimjiloq ochiq", "Ovqat","Food","Еда","Yemek","음식","طعام","Essen","食物"],
+  ["fist",     "Musht", "Yordam bering","Help","Помогите","Yardım edin","도와주세요","ساعدني","Hilfe","请帮帮我"],
+];
+const SIGNS = RAW.map(([id, how, ...w]) => ({ id, how, w: Object.fromEntries(LANGS.map((l,i)=>[l, w[i]])) }));
+const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s]));
+
+function renderDict(){
+  $("dict").innerHTML = SIGNS.map(s => `<div class="sign" data-id="${s.id}"><b dir="auto">${s.w[lang]}</b><span>${lang==="uz" ? "" : s.w.uz + " · "}${s.how}</span></div>`).join("");
+}
+
+const d = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+// Yo'nalish: a nuqtadan b nuqtaga qarab "up" | "down" | "side"
+function dir(a, b){
+  const ang = Math.atan2(-(b.y-a.y), Math.abs(b.x-a.x)) * 180 / Math.PI;
+  return ang > 45 ? "up" : ang < -45 ? "down" : "side";
+}
+
+function ruleClassify(lm){
+  const palm = d(lm[0], lm[9]);
+  const ext = (tip,pip) => d(lm[tip], lm[0]) > d(lm[pip], lm[0]) * 1.1;
+  const T = d(lm[4], lm[5]) > palm * 0.55 && d(lm[4], lm[9]) > d(lm[3], lm[9]);
+  const I = ext(8,6), M = ext(12,10), R = ext(16,14), P = ext(20,18);
+  if (d(lm[4], lm[8]) < palm * 0.3 && M && R && P) return "ok";
+  if (T && I && M && R && P) return "open_" + dir(lm[0], lm[9]);
+  if (!T && I && M && R && P) return "four";
+  if (!I && M && R && P) return "food";
+  if (T && I && !M && !R && P) return "ily";
+  if (T && !I && !M && !R && P) return "call";
+  if (!T && I && !M && !R && P) return "rock";
+  if (I && M && R && !P) return T ? "three_t" : "three";
+  if (I && M && !R && !P) return T ? "peace_t" : "peace";
+  if (I && !M && !R && !P) return T ? "L" : "one_" + dir(lm[5], lm[8]);
+  if (!I && !M && !R && P) return "pinky";
+  if (!I && !M && !R && !P){
+    if (T){ const t = dir(lm[2], lm[4]); return t === "up" ? "thumbup" : t === "down" ? "thumbdn" : "thumbside"; }
+    return "fist";
+  }
+  return null;
+}
+
+// ---------- O'rgatilgan ishoralar (KNN) ----------
+// custom = { label: { s:[qotgan vektorlar], m:[harakat ketma-ketliklari], tr:{en:"..", ru:".."} } }
+let custom = {};
+try { custom = JSON.parse(localStorage.getItem("imo_custom") || "{}") || {}; } catch(e) { custom = {}; }
+const MT = 24, WPOS = 4, E_MOT = 0.18;   // namuna uzunligi, bilak o'rni og'irligi, harakat chegarasi
+const fix = obj => {
+  for (const k in obj){
+    let o = obj[k];
+    if (Array.isArray(o)) o = obj[k] = { s: o, tr: {}, m: [] };
+    if (!o || typeof o !== "object"){ delete obj[k]; continue; }
+    o.s = Array.isArray(o.s) ? o.s.filter(v => Array.isArray(v) && (v.length === 42 || v.length === 87)) : [];
+    o.m = Array.isArray(o.m) ? o.m.filter(t => Array.isArray(t) && t.length === MT && (t[0].length === 44 || t[0].length === 89)) : [];
+    o.tr = o.tr && typeof o.tr === "object" ? o.tr : {};
+  }
+  return obj;
+};
+fix(custom);
+let saveFailed = false;
+const save = () => {
+  rebuildLib();
+  try { localStorage.setItem("imo_custom", JSON.stringify(custom)); saveFailed = false; return true; }
+  catch(e){ saveFailed = true; return false; }
+};
+// LIB: tanishda ishlatiladigan umumiy lug'at = shu kompyuterdagi (custom) + jamoa bazasidagi (cloudRows)
+let LIB = {}, cloudRows = new Map();
+function rebuildLib(){
+  LIB = {};
+  const get = l => LIB[l] || (LIB[l] = { s: [], m: [], tr: {}, local: 0, cloud: 0, authors: new Set() });
+  for (const [l, o] of Object.entries(custom)){ const t = get(l); t.s.push(...o.s); t.m.push(...o.m); Object.assign(t.tr, o.tr); t.local += o.s.length + o.m.length; }
+  for (const r of cloudRows.values()){
+    const t = get(r.label);
+    if (r.kind === "m") t.m.push(r.data); else t.s.push(...r.data);
+    Object.assign(t.tr, r.tr || {}); t.cloud++; if (r.author) t.authors.add(r.author);
+  }
+}
+function mergeCustom(obj){
+  fix(obj); let n = 0;
+  for (const [l, o] of Object.entries(obj)){
+    const t = custom[l] || (custom[l] = { s: [], tr: {}, m: [] });
+    t.s.push(...o.s); t.m.push(...o.m); Object.assign(t.tr, o.tr); n++;
+  }
+  return n;
+}
+
+function normalize(lm, handed){
+  const palm = d(lm[0], lm[9]) || 1;
+  const flip = handed === "Left" ? -1 : 1;
+  const v = [];
+  for (const p of lm){ v.push(flip * (p.x - lm[0].x) / palm, (p.y - lm[0].y) / palm); }
+  return v;
+}
+// Ikki qo'lli qotgan ishora: chapdagi qo'l (42) + o'ngdagi qo'l (42) + ular orasidagi masofa (2) + belgi (1) = 87
+function staticVec2(a, b){
+  const pa = d(a[0], a[9]) || 1e-6, pb = d(b[0], b[9]) || 1e-6, pm = (pa + pb) / 2, v = [];
+  for (const p of a) v.push((p.x - a[0].x) / pa, (p.y - a[0].y) / pa);
+  for (const p of b) v.push((p.x - b[0].x) / pb, (p.y - b[0].y) / pb);
+  v.push((b[0].x - a[0].x) / pm * 0.5, (b[0].y - a[0].y) / pm * 0.5, 3);
+  return v.map(r3);
+}
+const negX = arr => arr.map((v, i) => i % 2 === 0 ? -v : v);
+// Ko'zgudagi aksi: qo'llar o'rnini almashtiradi (chap qo'l bilan ko'rsatuvchilar uchun)
+const mirrorS2 = v => negX(v.slice(42, 84)).concat(negX(v.slice(0, 42)), [v[84], -v[85], v[86]]);
+function knn(vec, k=5){
+  const all = [], two = vec.length === 87, vm = two ? mirrorS2(vec) : null, scale = two ? Math.SQRT1_2 : 1;
+  for (const [label, o] of Object.entries(LIB))
+    for (const s of o.s){
+      if (s.length !== vec.length) continue;
+      let dd = fdist(s, vec); if (two) dd = Math.min(dd, fdist(s, vm));
+      all.push([dd * scale, label]);
+    }
+  if (!all.length) return null;
+  all.sort((a,b)=>a[0]-b[0]);
+  const top = all.slice(0, Math.min(k, all.length));
+  const votes = {}; top.forEach(([,l]) => votes[l]=(votes[l]||0)+1);
+  const [label, n] = Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
+  const best = top.find(t=>t[1]===label)[0];
+  if (best > 0.9 || n / top.length < 0.6) return null;
+  return label;
+}
+// ---------- Harakatli ishoralar: DTW bilan solishtirish ----------
+// Har kadr 89 ta son: A qo'l (44) + B qo'l (44) + ikkinchi qo'l bor-yo'qligi belgisi (1).
+// Har bir qo'l: 42 ta shakl (bilakka nisbatan, kaft o'lchamiga bo'lingan) + 2 ta bilakning kadrdagi o'rni.
+// Ikki qo'lli ishorada A = kadrning chap tomonidagi qo'l. Eski bir qo'lli namunalar (44 son) ham tanilaveradi.
+const r3 = v => Math.round(v * 1000) / 1000;
+const ZERO44 = new Array(44).fill(0);
+function handFeat(lm){
+  const palm = d(lm[0], lm[9]) || 1e-6, f = [];
+  for (const p of lm) f.push((p.x - lm[0].x) / palm, (p.y - lm[0].y) / palm);
+  f.push((lm[0].x - 0.5) * WPOS, (lm[0].y - 0.5) * WPOS);
+  return f;
+}
+// Qisqa uzilishlarni (kamera qo'lni bir-ikki kadr yo'qotsa) qo'shni kadr bilan to'ldiradi
+function fillGaps(t, maxGap = 5){
+  let last = -1;
+  for (let i = 0; i < t.length; i++){
+    if (!t[i]) continue;
+    if (last >= 0 && i - last - 1 <= maxGap) for (let j = last + 1; j < i; j++) t[j] = t[last];
+    last = i;
+  }
+  const first = t.findIndex(Boolean);
+  if (first > 0 && first <= maxGap) for (let j = 0; j < first; j++) t[j] = t[first];
+  if (last >= 0 && t.length - 1 - last <= maxGap) for (let j = last + 1; j < t.length; j++) t[j] = t[last];
+  return t;
+}
+// frames: [{ h: [1-iz qo'l | null, 2-iz qo'l | null] }] -> { seq: 89 sonli kadrlar, two: ikki qo'llimi }
+function buildSeq(frames){
+  const n = frames.length;
+  const t0 = fillGaps(frames.map(f => f.h[0])), t1 = fillGaps(frames.map(f => f.h[1]));
+  const pres = t => t.filter(Boolean).length / Math.max(1, n);
+  const two = pres(t0) >= 0.5 && pres(t1) >= 0.5;
+  let A, B;
+  if (two){
+    const mx = t => { let s = 0, c = 0; for (const lm of t) if (lm){ s += lm[0].x; c++; } return c ? s / c : 0.5; };
+    [A, B] = mx(t0) <= mx(t1) ? [t0, t1] : [t1, t0];
+  } else {
+    A = fillGaps(frames.map((f, i) => t0[i] || t1[i])); B = null;
+  }
+  const seq = [];
+  for (let i = 0; i < n; i++){
+    if (!A[i]) continue;
+    const b = two ? B[i] : null;
+    seq.push(handFeat(A[i]).concat(b ? handFeat(b) : ZERO44, [b ? 3 : 0]).map(r3));
+  }
+  return { seq, two };
+}
+// Ko'zgudagi aksi: chap qo'l bilan yoki ko'zgulangan videoda yozilgan ishoralar ham tanilsin
+function mirrorF(f){
+  if (f.length === 44) return negX(f);
+  const A = f.slice(0, 44), B = f.slice(44, 88), flag = f[88];
+  return flag > 0 ? negX(B).concat(negX(A), [flag]) : negX(A).concat(B, [flag]);
+}
+function resample(seq, T = MT){
+  const n = seq.length, out = [];
+  if (n === 1) return Array.from({ length: T }, () => seq[0].slice());
+  for (let i = 0; i < T; i++){
+    const pos = i * (n - 1) / (T - 1), a = Math.floor(pos), b = Math.min(n - 1, a + 1), w = pos - a;
+    out.push(seq[a].map((v, j) => +(v * (1 - w) + seq[b][j] * w).toFixed(3)));
+  }
+  return out;
+}
+function fdist(a, b){ let s = 0; for (let i = 0; i < a.length; i++){ const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); }
+// Ikki qo'lli kadrlar masofasi bir qo'llilar bilan solishtiriladigan bo'lishi uchun
+const fdistN = (a, b) => fdist(a, b) * (a.length > 44 ? Math.SQRT1_2 : 1);
+function dtw(A, B, band = 6){
+  const n = A.length, m = B.length, INF = 1e9;
+  let prev = new Float64Array(m + 1).fill(INF), cur = new Float64Array(m + 1);
+  prev[0] = 0;
+  for (let i = 1; i <= n; i++){
+    cur.fill(INF);
+    const lo = Math.max(1, i - band), hi = Math.min(m, i + band);
+    for (let j = lo; j <= hi; j++) cur[j] = fdistN(A[i-1], B[j-1]) + Math.min(prev[j], cur[j-1], prev[j-1]);
+    [prev, cur] = [cur, prev];
+  }
+  return prev[m] / (n + m);
+}
+// Harakat miqdori: bilak bosib o'tgan yo'l (kadr ulushida, har 3-kadr bo'yicha, titrash kamayadi)
+// + qo'l shaklining o'rtacha shakldan eng katta farqi (barmoqlar ochilib-yopilishi)
+// Ikki qo'lli ishorada ikkinchi qo'lning harakati ham hisoblanadi
+function motionEnergy(seq){
+  const n = seq.length; if (n < 2) return 0;
+  let w = 0;
+  for (let i = 3; i < n; i += 3){
+    w += Math.hypot(seq[i][42] - seq[i-3][42], seq[i][43] - seq[i-3][43]) / WPOS;
+    if (seq[i].length > 88 && seq[i][88] && seq[i-3][88]) w += Math.hypot(seq[i][86] - seq[i-3][86], seq[i][87] - seq[i-3][87]) / WPOS;
+  }
+  const dims = [];
+  for (let j = 0; j < 42; j++) dims.push(j);
+  if (seq[0].length > 88 && seq[0][88]) for (let j = 44; j < 86; j++) dims.push(j);
+  const mean = {};
+  for (const j of dims){ let s = 0; for (const f of seq) s += f[j]; mean[j] = s / n; }
+  let range = 0;
+  for (const f of seq){ let t = 0; for (const j of dims){ const q = f[j] - mean[j]; t += q * q; } range = Math.max(range, Math.sqrt(t)); }
+  return w + 0.05 * range;
+}
+const hasMotion = () => Object.values(LIB).some(o => o.m.length);
+function matchMotion(seq){
+  const A = resample(seq), Am = A.map(mirrorF), best = {};
+  const A1 = A.map(f => f.slice(0, 44)), A1m = A1.map(mirrorF);     // eski bir qo'lli namunalar uchun
+  for (const [label, o] of Object.entries(LIB))
+    for (const t of o.m){
+      const dd = t[0].length === 44 ? Math.min(dtw(A1, t), dtw(A1m, t)) : Math.min(dtw(A, t), dtw(Am, t));
+      if (!(label in best) || dd < best[label]) best[label] = dd;
+    }
+  const r = Object.entries(best).sort((a, b) => a[1] - b[1]);
+  return r.length ? { label: r[0][0], dist: r[0][1], second: r[1] ? r[1][1] : Infinity } : null;
+}
+
+const customWord = label => (LIB[label] && LIB[label].tr[lang]) || label;
+
+function parseTr(text){
+  const tr = {};
+  for (const part of text.split(";")){
+    const m = part.match(/^\s*([a-z]{2})\s*[=:]\s*(.+?)\s*$/i);
+    if (m && LANGS.includes(m[1].toLowerCase())) tr[m[1].toLowerCase()] = m[2];
+  }
+  return tr;
+}
+
+function renderCustom(){
+  const entries = Object.entries(LIB);
+  const ul = $("customList"); ul.innerHTML = "";
+  if (!entries.length){ ul.innerHTML = `<li style="color:var(--muted)">Hali o'rgatilgan ishora yo'q</li>`; return; }
+  for (const [l, o] of entries){
+    const li = document.createElement("li");
+    const b = document.createElement("b"); b.textContent = l; b.dir = "auto";
+    const where = [o.cloud ? `☁ jamoa (${[...o.authors].join(", ") || "—"})` : "", o.local ? "💻 shu kompyuter" : ""].filter(Boolean).join(" + ");
+    const sm = document.createElement("small"); sm.textContent = `${o.s.length} qotgan · ${o.m.length} harakatli · ${where}`;
+    const btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "O'chirish";
+    btn.onclick = async () => {
+      if (o.cloud){
+        if (!cloud.code){ $("recStatus").textContent = "Jamoa bazasidagi ishorani o'chirish uchun jamoa kodi kerak."; return; }
+        btn.disabled = true;
+        try { await rpc("delete_sign", { team_code: cloud.code, sign_label: l }); for (const [id, r] of cloudRows) if (r.label === l) cloudRows.delete(id); }
+        catch(e){ $("recStatus").textContent = "O'chirib bo'lmadi: " + e.message; btn.disabled = false; return; }
+      }
+      delete custom[l]; save(); renderCustom(); renderRsl();
+    };
+    li.append(b, sm, btn); ul.append(li);
+  }
+}
+
+// ---------- Gap va ovoz ----------
+// Gapda so'zlar til mustaqil saqlanadi, til almashsa butun gap tarjima bo'ladi
+let words = []; // {t:"sign", id} | {t:"custom", label}
+const wordText = (w, l=lang) => w.t === "sign" ? SIGN[w.id].w[l] : (l === lang ? customWord(w.label) : ((LIB[w.label] && LIB[w.label].tr[l]) || w.label));
+const sentenceText = () => words.map(w => wordText(w)).join(lang === "zh" ? "" : " ");
+function renderSentence(){
+  $("sentence").textContent = sentenceText();
+  $("sentenceUz").textContent = lang !== "uz" && words.length ? "O'zbekcha: " + words.map(w => wordText(w, "uz")).join(" ") : "";
+}
+let voices = [];
+const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch(e) {} };
+if ("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+// Istalgan tilda ovoz chiqarish. O'zbekcha ovoz bo'lmasa, turkcha ovoz ishlatiladi
+function speakIn(text, code, onend){
+  if (!("speechSynthesis" in window) || !text){ if (onend) onend(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  let v = voices.find(v => v.lang.toLowerCase().startsWith(code));
+  if (!v && code === "uz") v = voices.find(v => v.lang.startsWith("tr"));
+  if (v) u.voice = v;
+  u.lang = v ? v.lang : VOICE[code]; u.rate = 0.95;
+  if (onend){ u.onend = onend; u.onerror = onend; }
+  speechSynthesis.speak(u);
+}
+const speak = text => speakIn(text, lang);
+$("speakBtn").onclick = () => speak(sentenceText());
+$("undoBtn").onclick = () => { words.pop(); renderSentence(); };
+$("clearBtn").onclick = () => { words = []; renderSentence(); };
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText(sentenceText()); $("copyBtn").textContent = "Nusxalandi ✓"; }
+  catch(e){ $("copyBtn").textContent = "Nusxalab bo'lmadi"; }
+  setTimeout(()=>$("copyBtn").textContent="Nusxa olish", 1500);
+};
+$("holdMs").oninput = e => $("holdVal").textContent = (e.target.value/1000).toFixed(1) + " s";
+$("lang").onchange = e => {
+  lang = e.target.value;
+  try { localStorage.setItem("imo_lang", lang); } catch(err) {}
+  renderDict(); renderSentence(); locked = null;
+};
+
+// ---------- Eksport / import ----------
+$("exportBtn").onclick = () => { $("io").value = JSON.stringify(custom); $("io").select(); };
+function importText(text){
+  try {
+    const obj = JSON.parse(text); if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw 0;
+    const n = mergeCustom(obj); save(); renderCustom(); renderRsl();
+    $("recStatus").textContent = `${n} ta ishora import qilindi ✓` + (saveFailed ? " Brauzer xotirasi to'ldi: sahifa yopilsa yo'qoladi, faylni saqlab qo'ying." : "");
+  } catch(e){ $("recStatus").textContent = "Fayl yoki matn noto'g'ri formatda."; }
+}
+$("importBtn").onclick = () => importText($("io").value);
+$("ioFile").onchange = async e => { const f = e.target.files[0]; if (f) importText(await f.text()); e.target.value = ""; };
+
+// ---------- Yozib olish ----------
+let recording = null, pending = false;
+function startRecording(label, tr, statusEl, done){
+  if (!landmarker || !stream){ statusEl.textContent = "Avval yuqoridagi \"Kamerani yoqish\" tugmasini bosing."; return false; }
+  if (recording || pending){ statusEl.textContent = "Avvalgi yozuv tugashini kuting."; return false; }
+  pending = true;
+  let c = 3;
+  const tick = () => {
+    if (c > 0){ statusEl.textContent = `"${label}": tayyorlaning… ${c}`; beepRec(660); c--; setTimeout(tick, 800); }
+    else {
+      pending = false; beepRec(990);
+      recording = { label, tr, frames: [], until: performance.now() + 2000, statusEl, done };
+      statusEl.textContent = `"${label}": yozilmoqda… ishorani hozir ko'rsating`;
+    }
+  };
+  tick();
+  return true;
+}
+function beepRec(f){
+  try { const ac = beepRec.ac || (beepRec.ac = new AudioContext()); const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f; g.gain.value = 0.1; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.08); } catch(e) {}
+}
+function finishRecording(){
+  const r = recording; recording = null;
+  let msg;
+  const { seq, two } = buildSeq(r.frames);
+  if (seq.length < 10){ msg = `"${r.label}": qo'l yetarlicha ko'rinmadi. Qaytadan urinib ko'ring.`; }
+  else {
+    const isMotion = motionEnergy(seq) > E_MOT;
+    const row = { label: r.label, kind: isMotion ? "m" : "s", tr: r.tr, author: cloud.name || "",
+                  data: isMotion ? resample(seq) : staticSamples(r.frames, two) };
+    const kindText = (two ? "ikki qo'lli " : "bir qo'lli ") + (isMotion ? "harakatli" : "qotgan");
+    if (cloudCanWrite()){
+      r.statusEl.textContent = `"${r.label}" jamoa bazasiga yuborilmoqda…`;
+      cloudAdd([row]).then(() => {
+        const n = LIB[r.label] ? LIB[r.label].m.length : 0;
+        r.statusEl.textContent = `"${r.label}" ${kindText} ishora sifatida jamoa bazasiga saqlandi ☁✓` + (isMotion && n < 3 ? ` (${n} ta namuna — yana yozib oling)` : "");
+      }).catch(e => {
+        saveLocal(row);
+        r.statusEl.textContent = `Bazaga yuborib bo'lmadi (${e.message}). "${r.label}" shu kompyuterga saqlandi — keyin "bazaga yuklash" tugmasini bosing.`;
+      }).finally(() => { if (r.done) r.done(); });
+      return;
+    }
+    saveLocal(row);
+    const o = custom[r.label];
+    msg = `"${r.label}" ${kindText} ishora sifatida saqlandi ✓` + (isMotion ? ` (${o.m.length} ta namuna). ` + (o.m.length < 3 ? "Yana yozib oling — 3 ta namuna yaxshiroq." : "Endi sinab ko'ring.") : " Endi sinab ko'ring.");
+    if (saveFailed) msg += " Diqqat: brauzer xotirasi to'ldi, eksport qilib saqlab qo'ying.";
+  }
+  r.statusEl.textContent = msg;
+  if (r.done) r.done();
+}
+// Qotgan ishora namunalari: ikki qo'lli bo'lsa ikkala qo'l ko'ringan kadrlardan, aks holda bitta qo'ldan
+function staticSamples(frames, two){
+  const out = [];
+  frames.forEach((f, i) => {
+    if (i % 2) return;
+    const hs = [0, 1].filter(k => f.h[k]);
+    if (two && hs.length === 2){
+      const [a, b] = f.h[0][0].x <= f.h[1][0].x ? [f.h[0], f.h[1]] : [f.h[1], f.h[0]];
+      out.push(staticVec2(a, b));
+    } else if (!two && hs.length >= 1){
+      const k = hs[0]; out.push(normalize(f.h[k], f.hd[k]).map(r3));
+    }
+  });
+  return out;
+}
+function saveLocal(row){
+  const o = custom[row.label] || (custom[row.label] = { s: [], tr: {}, m: [] });
+  Object.assign(o.tr, row.tr || {});
+  if (row.kind === "m") o.m.push(row.data); else o.s.push(...row.data);
+  save(); renderCustom(); renderRsl();
+}
+
+// =====================================================================
+// JAMOA BAZASI (Supabase): hamma qo'shgan ishoralar bitta joyda
+// =====================================================================
+// Ilovani tarqatishdan oldin shu ikki qatorni to'ldiring: shunda ilovani yuklab olgan har kim
+// jamoa qo'shgan ishoralarni avtomatik oladi (jamoa kodi bu yerga YOZILMAYDI).
+const TEAM_CLOUD = { url: "https://gohjsmlinpupwwhiwpom.supabase.co", key: "sb_publishable_7kgjKWrUiPgzrZHKcHvKFQ_B3OvS_2c" };
+
+let cloud = { url: TEAM_CLOUD.url, key: TEAM_CLOUD.key, code: "", name: "" };
+try { Object.assign(cloud, Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("koprik_cloud") || "{}")).filter(([, v]) => v))); } catch(e) {}
+const cloudOn = () => !!(cloud.url && cloud.key);
+const cloudCanWrite = () => cloudOn() && !!cloud.code;
+let lastCloudId = 0, cloudTimer = null, cloudErr = "";
+
+async function sb(path, opts = {}){
+  const res = await fetch(cloud.url.replace(/\/+$/, "") + path, {
+    ...opts,
+    // Eski anon kalit (eyJ...) JWT bo'lgani uchun Authorization'da ham yuboriladi; yangi sb_publishable_ kalit faqat apikey'da
+    headers: { apikey: cloud.key, ...(cloud.key.startsWith("eyJ") ? { Authorization: "Bearer " + cloud.key } : {}), "Content-Type": "application/json", ...(opts.headers || {}) }
+  });
+  const text = await res.text();
+  let body = null; try { body = text ? JSON.parse(text) : null; } catch(e) {}
+  if (!res.ok) throw new Error((body && (body.message || body.hint)) || ("HTTP " + res.status));
+  return body;
+}
+const rpc = (fn, args) => sb("/rest/v1/rpc/" + fn, { method: "POST", body: JSON.stringify(args) });
+
+function validRow(r){
+  if (!r || typeof r.label !== "string" || !r.label) return false;
+  if (r.kind === "m") return Array.isArray(r.data) && r.data.length === MT && Array.isArray(r.data[0]) && (r.data[0].length === 44 || r.data[0].length === 89);
+  if (r.kind === "s") return Array.isArray(r.data) && r.data.length > 0 && r.data.every(v => Array.isArray(v) && (v.length === 42 || v.length === 87));
+  return false;
+}
+// Yangi qatorlarni olib keladi (full=true bo'lsa, hammasini qaytadan - o'chirilganlarni ham bilish uchun)
+async function cloudPull(full){
+  if (!cloudOn()) return;
+  try {
+    const after = full ? 0 : lastCloudId;
+    const rows = await sb(`/rest/v1/signs?select=id,label,kind,data,tr,author,created_at&id=gt.${after}&order=id.asc&limit=1000`);
+    if (full) cloudRows = new Map();
+    const fresh = [];
+    for (const r of rows || []){
+      if (!validRow(r)) continue;
+      if (!cloudRows.has(r.id) && !full && lastCloudId) fresh.push(r);
+      cloudRows.set(r.id, r); lastCloudId = Math.max(lastCloudId, r.id);
+    }
+    if (rows && rows.length === 1000) return cloudPull(false);   // keyingi sahifa
+    cloudErr = "";
+    rebuildLib(); renderCustom(); renderRsl();
+    if (fresh.length) showFeed(fresh);
+  } catch(e){ cloudErr = e.message; }
+  renderCloudStatus();
+}
+async function cloudAdd(rows){
+  const out = [];
+  for (let i = 0; i < rows.length; i += 40){         // katta yuklashni bo'laklab yuboramiz
+    const res = await rpc("add_signs", { team_code: cloud.code, rows: rows.slice(i, i + 40) });
+    for (const r of res || []) if (validRow(r)){ cloudRows.set(r.id, r); lastCloudId = Math.max(lastCloudId, r.id); out.push(r); }
+  }
+  rebuildLib(); renderCustom(); renderRsl(); renderCloudStatus();
+  return out;
+}
+let feed = [];
+function showFeed(rows){
+  for (const r of rows) feed.unshift(`${r.author || "Kimdir"} — "${r.label}" (${r.kind === "m" ? "harakatli" : "qotgan"})`);
+  feed = feed.slice(0, 5);
+  $("cloudFeed").textContent = "So'nggi qo'shilganlar: " + feed.join(" · ");
+}
+function renderCloudStatus(){
+  const st = $("cloudStatus");
+  if (!cloudOn()){ st.textContent = "Ulanmagan. Ishoralar faqat shu kompyuterda saqlanadi. Jamoa bilan birga ishlash uchun pastdagi sozlamalarni to'ldiring."; return; }
+  if (cloudErr){ st.textContent = "⚠ Bazaga ulanib bo'lmadi: " + cloudErr; return; }
+  const labels = new Set([...cloudRows.values()].map(r => r.label)), authors = {};
+  for (const r of cloudRows.values()) if (r.author) authors[r.author] = (authors[r.author] || 0) + 1;
+  const who = Object.entries(authors).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} (${n})`).join(", ");
+  st.textContent = `☁ Ulangan: bazada ${labels.size} ta so'z, ${cloudRows.size} ta namuna.` + (who ? ` Qo'shganlar: ${who}.` : "") +
+    (cloudCanWrite() ? ` Siz "${cloud.name || "ismsiz"}" sifatida qo'shyapsiz.` : " Faqat o'qish rejimi (jamoa kodi kiritilmagan).");
+}
+function cloudStart(){
+  clearInterval(cloudTimer);
+  if (!cloudOn()){ renderCloudStatus(); return; }
+  cloudPull(true);
+  let tick = 0;
+  // Har 8 soniyada yangilarini, har 1 daqiqada hammasini tekshiramiz
+  cloudTimer = setInterval(() => { tick++; cloudPull(tick % 8 === 0); }, 8000);
+}
+$("cUrl").value = cloud.url; $("cKey").value = cloud.key; $("cCode").value = cloud.code; $("cName").value = cloud.name;
+$("cSave").onclick = () => {
+  cloud = { url: $("cUrl").value.trim(), key: $("cKey").value.trim(), code: $("cCode").value.trim(), name: $("cName").value.trim() };
+  try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); } catch(e) {}
+  lastCloudId = 0; cloudRows = new Map(); $("cloudStatus").textContent = "Ulanmoqda…";
+  cloudStart();
+};
+$("cloudRefresh").onclick = () => cloudPull(true);
+$("cloudUpload").onclick = async () => {
+  if (!cloudCanWrite()){ $("cloudStatus").textContent = "Avval ulanish sozlamalarini va jamoa kodini kiriting."; $("cloudBox").open = true; return; }
+  const rows = [];
+  for (const [l, o] of Object.entries(custom)){
+    for (const m of o.m) rows.push({ label: l, kind: "m", data: m, tr: o.tr, author: cloud.name });
+    for (let i = 0; i < o.s.length; i += 30) rows.push({ label: l, kind: "s", data: o.s.slice(i, i + 30), tr: o.tr, author: cloud.name });
+  }
+  if (!rows.length){ $("cloudStatus").textContent = "Bu kompyuterda yuklanadigan ishora yo'q."; return; }
+  $("cloudUpload").disabled = true; $("cloudStatus").textContent = `${rows.length} ta namuna yuborilmoqda…`;
+  try {
+    await cloudAdd(rows);
+    custom = {}; save(); renderCustom(); renderRsl();     // endi ular bazada, ikki marta sanalmasin
+    $("cloudStatus").textContent = `✓ ${rows.length} ta namuna jamoa bazasiga yuklandi.`;
+    setTimeout(renderCloudStatus, 3000);
+  } catch(e){ $("cloudStatus").textContent = "Yuklab bo'lmadi: " + e.message; }
+  $("cloudUpload").disabled = false;
+};
+$("recBtn").onclick = () => {
+  const label = $("newLabel").value.trim();
+  if (!label){ $("recStatus").textContent = "Avval ishora nomini yozing."; return; }
+  if (startRecording(label, parseTr($("newTr").value), $("recStatus"), () => { $("recBtn").disabled = false; $("newLabel").value = ""; $("newTr").value = ""; }))
+    $("recBtn").disabled = true;
+};
+
+// ---------- Rus imo-ishora tili lug'ati: [o'zbekcha, ruscha, inglizcha] ----------
+const RSL = [
+  ["Salom","привет","hello"],["Rahmat","спасибо","thank you"],["Iltimos","пожалуйста","please"],["Kechirasiz","извините","sorry"],
+  ["Ha","да","yes"],["Yo'q","нет","no"],["Yaxshi","хорошо","good"],["Yomon","плохо","bad"],
+  ["Yordam","помощь","help"],["Shifokor","врач","doctor"],["Kasalxona","больница","hospital"],["Og'riq","боль","pain"],
+  ["Dori","лекарство","medicine"],["Politsiya","полиция","police"],["Suv","вода","water"],["Ovqat","еда","food"],
+  ["Non","хлеб","bread"],["Choy","чай","tea"],["Ona","мама","mother"],["Ota","папа","father"],
+  ["Oila","семья","family"],["Do'st","друг","friend"],["Bola","ребёнок","child"],["Uy","дом","home"],
+  ["Maktab","школа","school"],["Ish","работа","work"],["Pul","деньги","money"],["Do'kon","магазин","shop"],
+  ["Avtobus","автобус","bus"],["Hojatxona","туалет","toilet"],["Qayerda?","где","where"],["Qachon?","когда","when"],
+  ["Nima?","что","what"],["Kim?","кто","who"],["Qancha?","сколько","how much"],["Bugun","сегодня","today"],
+  ["Ertaga","завтра","tomorrow"],["Tushunaman","понимать","understand"],["Sevaman","любить","love"],["Ism","имя","name"],
+];
+const stsUrl = ru => "https://www.spreadthesign.com/ru.ru/search/?q=" + encodeURIComponent(ru) + "&cls=2";
+let rslRec = -1;
+function renderRsl(){
+  const q = ($("rslSearch").value || "").trim().toLowerCase();
+  let done = 0;
+  const html = RSL.map(([uz, ru, en], i) => {
+    const o = LIB[uz], n = o ? o.s.length + o.m.length : 0;
+    if (n) done++;
+    if (q && !(uz + " " + ru + " " + en).toLowerCase().includes(q)) return "";
+    const st = !o || !n ? "hali o'rgatilmagan" : (o.m.length ? `✓ ${o.m.length} harakatli namuna` : "✓ qotgan ishora");
+    return `<li class="${n ? "done" : ""}"><div><b>${uz}</b><small>${ru} · ${st}</small></div>` +
+      `<a href="${stsUrl(ru)}" target="_blank" rel="noopener">▶ Video</a>` +
+      `<button data-i="${i}" class="${rslRec === i ? "recording" : ""}">${rslRec === i ? "Yozilmoqda…" : "● Yozib olish"}</button></li>`;
+  }).join("");
+  $("rslList").innerHTML = html || `<li><small>Hech narsa topilmadi</small></li>`;
+  $("rslProgress").textContent = `${done} / ${RSL.length} ta so'z o'rgatilgan`;
+}
+$("rslSearch").oninput = renderRsl;
+$("rslList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]"); if (!b) return;
+  const i = +b.dataset.i, [uz, ru, en] = RSL[i];
+  if (startRecording(uz, { uz, ru, en }, $("rslStatus"), () => { rslRec = -1; renderRsl(); })){ rslRec = i; renderRsl(); }
+});
+
+// ---------- MediaPipe va kamera ----------
+let landmarker = null;
+let fileset = null;
+const getFileset = async () => fileset || (fileset = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"));
+
+// Kamera: bir vaqtda faqat bitta oqim ishlaydi
+let stream = null;
+function stopCamera(){ if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }
+async function startCamera(el, facing){
+  stopCamera();
+  try { stream = await navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:960}, height:{ideal:720}, facingMode:{ ideal: facing } }, audio:false }); }
+  catch(e){ if (e.name === "NotAllowedError") throw e; stream = await navigator.mediaDevices.getUserMedia({ video:true }); }
+  el.srcObject = stream; await el.play();
+  return stream.getVideoTracks()[0].getSettings().facingMode || "";
+}
+
+async function init(){
+  $("overlayText").textContent = "Model yuklanmoqda…";
+  $("startBtn").disabled = true;
+  try {
+    const fileset = await getFileset();
+    if (!landmarker){
+    const opts = dl => ({ baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate:dl }, runningMode:"VIDEO", numHands:2 });
+    try { landmarker = await HandLandmarker.createFromOptions(fileset, opts("GPU")); }
+    catch(e){ landmarker = await HandLandmarker.createFromOptions(fileset, opts("CPU")); }
+    }
+    $("overlayText").textContent = "Kamera yoqilmoqda…";
+    await startCamera(video, "user");
+    $("overlay").classList.add("hide");
+    if (!deafLoop){ deafLoop = true; requestAnimationFrame(loop); }
+    if (mode === "bridge" && !hearing) startHearing();
+  } catch(e){
+    console.error(e);
+    $("overlayText").textContent = "Xatolik: " + (e.name === "NotAllowedError" ? "kameraga ruxsat berilmadi." : "model yoki kamerani ishga tushirib bo'lmadi. Internetni tekshiring va Chrome'da oching.");
+    $("startBtn").disabled = false;
+  }
+}
+$("startBtn").onclick = init;
+
+const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+// Ikkala qo'l chiziladi: 1-qo'l sariq, 2-qo'l moviy (yozib olishda qizil)
+function draw(slots){
+  const W = canvas.width = video.videoWidth, H = canvas.height = video.videoHeight;
+  ctx.clearRect(0,0,W,H);
+  slots.forEach((h, k) => {
+    if (!h) return;
+    const lm = h.lm;
+    ctx.lineWidth = 4; ctx.strokeStyle = recording ? "#ff4d4d" : (k === 0 ? "#ffc531" : "#3fd0ff");
+    for (const [a,b] of CONN){ ctx.beginPath(); ctx.moveTo(lm[a].x*W, lm[a].y*H); ctx.lineTo(lm[b].x*W, lm[b].y*H); ctx.stroke(); }
+    ctx.fillStyle = "#2f4cff";
+    for (const p of lm){ ctx.beginPath(); ctx.arc(p.x*W, p.y*H, 5, 0, Math.PI*2); ctx.fill(); }
+  });
+}
+// Ikki qo'lni kadrdan kadrga kuzatish: har bir qo'l oldingi kadrdagi o'z bilagiga eng yaqin joyda bo'ladi
+let tracks = [null, null], trackSeen = [0, 0], lastHandAt = 0, mbuf = [], lastMotionEval = 0, motionCooldown = 0, showUntil = 0;
+let guess = { label: null, n: 0 }, lastTwo = { label: null, t: 0 };
+function assignTracks(hands, now){
+  for (let k = 0; k < 2; k++) if (tracks[k] && now - trackSeen[k] > 500) tracks[k] = null;
+  const out = [null, null], c = (h, t) => t ? d(h.lm[0], t) : 0.25;
+  if (hands.length === 1){
+    const h = hands[0];
+    let k = 0;
+    if (tracks[0] && tracks[1]) k = c(h, tracks[0]) <= c(h, tracks[1]) ? 0 : 1;
+    else if (tracks[1] && !tracks[0]) k = 1;
+    else if (tracks[0] && !tracks[1] && c(h, tracks[0]) > 0.3) k = 1;
+    out[k] = h;
+  } else if (hands.length >= 2){
+    const [h1, h2] = hands;
+    const swap = (tracks[0] || tracks[1])
+      ? c(h1, tracks[0]) + c(h2, tracks[1]) > c(h2, tracks[0]) + c(h1, tracks[1])
+      : h2.lm[0].y < h1.lm[0].y;
+    out[0] = swap ? h2 : h1; out[1] = swap ? h1 : h2;
+  }
+  out.forEach((h, k) => { if (h){ tracks[k] = h.lm[0]; trackSeen[k] = now; } });
+  return out;
+}
+const framesOf = arr => arr.map(x => ({ h: x.h }));
+$("motionTh").oninput = e => $("motionVal").textContent = (+e.target.value).toFixed(1);
+function commitWord(item){
+  words.push(item); renderSentence();
+  if ($("autoSpeak").checked) speak(wordText(item));
+}
+
+let lastTime = -1, candKey = null, candSince = 0, locked = null;
+let deafLoop = false;
+function loop(){
+  if (mode !== "deaf" && mode !== "bridge"){ deafLoop = false; return; }
+  if (video.currentTime !== lastTime){
+    lastTime = video.currentTime;
+    const now = performance.now();
+    const res = landmarker.detectForVideo(video, now);
+    const hands = (res.landmarks || []).map((lm, i) => ({ lm, handed: res.handednesses?.[i]?.[0]?.categoryName }));
+    const slots = assignTracks(hands, now);
+    draw(slots);
+    const present = slots.filter(Boolean);
+    const lm = present.length ? present[0].lm : null;
+    let item = null, source = "Qo'l topilmadi", ruleId = null;
+    if (present.length){ lastHandAt = now; mbuf.push({ t: now, h: slots.map(h => h ? h.lm : null) }); }
+    else if (now - lastHandAt > 500){ mbuf = []; guess = { label: null, n: 0 }; }
+    mbuf = mbuf.filter(x => now - x.t < 2200);
+    if (recording){
+      recording.frames.push({ h: slots.map(h => h ? h.lm : null), hd: slots.map(h => h ? h.handed : null) });
+      if (now > recording.until) finishRecording();
+    }
+    // Qo'l qimirlayaptimi? Qimirlayotgan paytda qotgan ishoralar gapga qo'shilmaydi
+    const recent = buildSeq(framesOf(mbuf.filter(x => now - x.t < 700))).seq;
+    const moving = recent.length > 5 && motionEnergy(recent) > E_MOT * 0.5;
+    if (lm && !recording && hasMotion() && now > motionCooldown && now - lastMotionEval > 300 && mbuf.length > 10){
+      const win = buildSeq(framesOf(mbuf.filter(x => now - x.t < 1500))).seq;
+      if (motionEnergy(win) > E_MOT){
+        lastMotionEval = now;
+        let best = null;
+        for (const ms of [1000, 1500, 2100]){
+          const seq = buildSeq(framesOf(mbuf.filter(x => now - x.t < ms))).seq;
+          if (seq.length < 8) continue;
+          const r = matchMotion(seq);
+          if (r && (!best || r.dist < best.dist)) best = r;
+        }
+        const th = +$("motionTh").value;
+        if (best){
+          $("mdebug").textContent = `Eng yaqin harakatli ishora: ${best.label} — masofa ${best.dist.toFixed(2)} (chegara ${th.toFixed(1)})`;
+          // Ikki marta ketma-ket (300 ms oralig'ida) bir xil so'z chiqsa qabul qilamiz: ishora boshlanishidagi xato tanishni oldini oladi
+          const ok = best.dist < th && best.dist < 0.85 * best.second;
+          if (ok && guess.label === best.label) guess.n++; else guess = { label: ok ? best.label : null, n: ok ? 1 : 0 };
+          if (guess.n >= 2){
+            guess = { label: null, n: 0 };
+            const it = { t:"custom", label: best.label };
+            commitWord(it); mbuf = []; motionCooldown = now + 1500; showUntil = now + 1200;
+            $("now").textContent = wordText(it); $("src").textContent = "Harakatli ishora ✓";
+            const bd = document.querySelector(".badge"); bd.classList.remove("flash"); void bd.offsetWidth; bd.classList.add("flash");
+          }
+        }
+      }
+    }
+    if (present.length === 2){
+      // Ikki qo'l ko'rinib turibdi: avval ikki qo'lli qotgan ishoralar orasidan qidiramiz
+      const [a, b] = present[0].lm[0].x <= present[1].lm[0].x ? [present[0].lm, present[1].lm] : [present[1].lm, present[0].lm];
+      const c2 = knn(staticVec2(a, b));
+      if (c2){ item = { t:"custom", label:c2 }; source = "O'rgatilgan ishora (ikki qo'l)"; lastTwo = { label: c2, t: now }; }
+    } else if (lastTwo.label && now - lastTwo.t < 350){
+      // Ikkinchi qo'l bir lahzaga yo'qoldi (kamera uni bir-ikki kadr ko'rmay qoldi): oxirgi natijani saqlab turamiz
+      item = { t:"custom", label: lastTwo.label }; source = "O'rgatilgan ishora (ikki qo'l)";
+    }
+    if (lm && !item){
+      const vec = normalize(lm, present[0].handed);
+      const c = knn(vec);
+      if (c){ item = { t:"custom", label:c }; source = "O'rgatilgan ishora"; }
+      else {
+        ruleId = ruleClassify(lm);
+        if (ruleId && SIGN[ruleId]){ item = { t:"sign", id:ruleId }; source = lang === "uz" ? "Tayyor ishora" : "Tayyor ishora · " + SIGN[ruleId].w.uz; }
+        else source = "Ishora aniqlanmadi";
+      }
+    }
+    document.querySelectorAll(".sign").forEach(el => el.classList.toggle("on", el.dataset.id === ruleId));
+    if (now < showUntil){ requestAnimationFrame(loop); return; }   // harakatli ishora natijasi ko'rinib tursin
+    if (moving && item){ source = "Harakat… " + source; }
+    update(item, source, moving);
+  }
+  requestAnimationFrame(loop);
+}
+
+function update(item, source, moving){
+  const now = performance.now(), hold = +$("holdMs").value;
+  $("now").textContent = item ? wordText(item) : "—"; $("src").textContent = recording ? "Yozilmoqda…" : source;
+  if (!item || recording || pending || moving){ candKey = null; if (!item || recording) locked = null; $("ring").style.setProperty("--p", 0); return; }
+  const key = item.t + ":" + (item.id || item.label);
+  if (key === locked){ $("ring").style.setProperty("--p", 100); return; }
+  if (key !== candKey){ candKey = key; candSince = now; }
+  const p = Math.min(100, (now - candSince) / hold * 100);
+  $("ring").style.setProperty("--p", p);
+  if (p >= 100){ commitWord(item); locked = key; }
+}
+
+
+// =====================================================================
+// NUTQNI TANISH (ikkala rejim uchun umumiy)
+// =====================================================================
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let activeRec = null;
+function stopListening(){ if (activeRec){ try { activeRec.abort(); } catch(e) {} activeRec = null; } }
+
+// Kar rejimi: eshitadigan odamning gapi uzluksiz matnga aylanadi
+let hearing = false;
+function setHearBtn(on){ $("hearBtn").classList.toggle("listening", on); $("hearBtn").textContent = on ? "■ To'xtatish" : "🎤 Gapirishni boshlash"; }
+function startHearing(){
+  if (!SR){ $("heard").textContent = "Bu brauzer nutqni tanimaydi. Chrome'dan foydalaning."; return; }
+  hearing = true; setHearBtn(true);
+  let done = $("heard").textContent ? $("heard").textContent + " " : "";
+  const r = new SR(); activeRec = r;
+  r.lang = VOICE[lang]; r.continuous = true; r.interimResults = true;
+  r.onresult = e => {
+    // Ilovaning o'z ovozini (aytilgan ishoralarni) yozib qo'ymaslik uchun
+    if (window.speechSynthesis && speechSynthesis.speaking) return;
+    let fin = "", tmp = "";
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      if (e.results[i].isFinal) fin += e.results[i][0].transcript; else tmp += e.results[i][0].transcript;
+    }
+    done += fin;
+    $("heard").textContent = (done + tmp).trim();
+  };
+  r.onerror = e => { if (e.error === "not-allowed"){ hearing = false; $("heard").textContent = "Mikrofonga ruxsat berilmadi."; } };
+  r.onend = () => { if (hearing && (mode === "deaf" || mode === "bridge")) startHearing(); else setHearBtn(false); };
+  try { r.start(); } catch(e) {}
+}
+$("hearBtn").onclick = () => { if (hearing){ hearing = false; stopListening(); setHearBtn(false); } else startHearing(); };
+$("heardClear").onclick = () => { $("heard").textContent = ""; };
+
+// =====================================================================
+// KO'ZI OJIZLAR REJIMI
+// =====================================================================
+const bvideo = $("bvideo"), bcanvas = $("bcanvas"), bctx = bcanvas.getContext("2d");
+const NAMES = {
+  person:"odam", bicycle:"velosiped", car:"mashina", motorcycle:"mototsikl", airplane:"samolyot", bus:"avtobus", train:"poyezd",
+  truck:"yuk mashinasi", boat:"qayiq", "traffic light":"svetofor", "fire hydrant":"yong'in krani", "stop sign":"to'xtash belgisi",
+  "parking meter":"to'lov apparati", bench:"o'rindiq", bird:"qush", cat:"mushuk", dog:"it", horse:"ot", sheep:"qo'y", cow:"sigir",
+  elephant:"fil", bear:"ayiq", zebra:"zebra", giraffe:"jirafa", backpack:"ryukzak", umbrella:"soyabon", handbag:"sumka", tie:"galstuk",
+  suitcase:"chamadon", frisbee:"frizbi", skis:"chang'i", snowboard:"snoubord", "sports ball":"to'p", kite:"varrak",
+  "baseball bat":"beysbol tayoqchasi", "baseball glove":"beysbol qo'lqopi", skateboard:"skeytbord", surfboard:"syorf taxtasi",
+  "tennis racket":"tennis raketkasi", bottle:"shisha", "wine glass":"qadah", cup:"piyola", fork:"vilka", knife:"pichoq",
+  spoon:"qoshiq", bowl:"kosa", banana:"banan", apple:"olma", sandwich:"buterbrod", orange:"apelsin", broccoli:"brokkoli",
+  carrot:"sabzi", "hot dog":"hot-dog", pizza:"pitsa", donut:"donut", cake:"tort", chair:"stul", couch:"divan",
+  "potted plant":"gul tuvak", bed:"karavot", "dining table":"stol", toilet:"hojatxona", tv:"televizor", laptop:"noutbuk",
+  mouse:"sichqoncha", remote:"pult", keyboard:"klaviatura", "cell phone":"telefon", microwave:"mikroto'lqinli pech",
+  oven:"pech", toaster:"toster", sink:"rakovina", refrigerator:"muzlatgich", book:"kitob", clock:"soat", vase:"guldon",
+  scissors:"qaychi", "teddy bear":"o'yinchoq ayiq", "hair drier":"fen", toothbrush:"tish cho'tkasi"
+};
+// Yo'lda to'siq bo'lishi mumkin bo'lgan narsalar
+const OBSTACLE = new Set(["person","bicycle","car","motorcycle","bus","truck","chair","bench","dog","couch","dining table","bed","potted plant","fire hydrant","suitcase","toilet","horse","cow"]);
+const POS = { c:"Oldingizda", l:"Chap tomoningizda", r:"O'ng tomoningizda" };
+
+let detector = null, flipLR = false, dets = [], lastDetAt = 0, blindLoop = false, guide = false, lastSaid = "", lastWarn = 0, lastLight = 0;
+
+function say(text, onend){ lastSaid = text; $("bsay").textContent = text; speakIn(text, "uz", onend); }
+function beep(freq = 880, ms = 120){
+  try {
+    const ac = beep.ac || (beep.ac = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq; g.gain.value = 0.15; o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + ms / 1000);
+  } catch(e) {}
+}
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e) {} };
+
+async function startBlind(){
+  $("bstartText").textContent = "Yuklanmoqda, biroz kuting…";
+  $("bstartBtn").disabled = true;
+  say("Biroz kuting, yuklanmoqda.");
+  try {
+    if (!detector){
+      const fs = await getFileset();
+      const opts = dl => ({ baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite", delegate:dl }, runningMode:"VIDEO", scoreThreshold:0.4, maxResults:10 });
+      try { detector = await ObjectDetector.createFromOptions(fs, opts("GPU")); }
+      catch(e){ detector = await ObjectDetector.createFromOptions(fs, opts("CPU")); }
+    }
+    const facing = await startCamera(bvideo, "environment");
+    // Old kamera bo'lsa (noutbuk), tasvir ko'zgudek bo'ladi: chap va o'ngni almashtiramiz
+    flipLR = facing !== "environment";
+    $("bstage").classList.toggle("mirror", flipLR);
+    $("bstart").hidden = true;
+    if (!blindLoop){ blindLoop = true; requestAnimationFrame(bLoop); }
+    say("Tayyor. Atrofni bilish uchun yuqoridagi katta tugmani bosing. Buyruq berish uchun gapirish tugmasini bosing.");
+  } catch(e){
+    console.error(e);
+    const msg = e.name === "NotAllowedError" ? "Kameraga ruxsat berilmadi." : "Kamerani yoki modelni ishga tushirib bo'lmadi. Internetni tekshiring.";
+    $("bstartText").textContent = msg; say(msg);
+    $("bstartBtn").disabled = false;
+  }
+}
+$("bstart").onclick = () => { if (!$("bstartBtn").disabled) startBlind(); };
+
+function bLoop(){
+  if (mode !== "blind"){ blindLoop = false; return; }
+  const now = performance.now();
+  if (detector && bvideo.readyState >= 2 && now - lastDetAt > 250){
+    lastDetAt = now;
+    const W = bvideo.videoWidth, H = bvideo.videoHeight;
+    const res = detector.detectForVideo(bvideo, now);
+    dets = res.detections.map(d => {
+      const b = d.boundingBox, c = d.categories[0];
+      let cx = (b.originX + b.width / 2) / W;
+      if (flipLR) cx = 1 - cx;
+      return { label: c.categoryName, score: c.score, cx, h: b.height / H, w: b.width / W, box: b };
+    }).filter(d => NAMES[d.label]);
+    drawDets(W, H);
+    lightUpdate(now);
+    if (guide) guideCheck(now);
+  }
+  requestAnimationFrame(bLoop);
+}
+
+// Ko'ra oladiganlar (hakamlar) uchun ramkalar
+function drawDets(W, H){
+  bcanvas.width = W; bcanvas.height = H;
+  bctx.clearRect(0, 0, W, H);
+  bctx.lineWidth = 4; bctx.font = "bold 22px Rubik, sans-serif";
+  for (const d of dets){
+    const b = d.box, warn = OBSTACLE.has(d.label) && d.h > 0.45;
+    bctx.strokeStyle = warn ? "#ff4d4d" : "#ffd400";
+    bctx.strokeRect(b.originX, b.originY, b.width, b.height);
+    const t = NAMES[d.label];
+    bctx.save();
+    if (flipLR){ bctx.translate(W, 0); bctx.scale(-1, 1); }
+    const x = flipLR ? W - b.originX - b.width : b.originX;
+    const tw = bctx.measureText(t).width + 12;
+    bctx.fillStyle = warn ? "#ff4d4d" : "#ffd400"; bctx.fillRect(x, Math.max(0, b.originY - 30), tw, 30);
+    bctx.fillStyle = "#000"; bctx.fillText(t, x + 6, Math.max(22, b.originY - 8));
+    bctx.restore();
+  }
+}
+
+const posOf = d => d.cx < 0.35 ? "l" : d.cx > 0.65 ? "r" : "c";
+const distOf = h => h > 0.6 ? "juda yaqinda" : h > 0.3 ? "yaqinda" : "uzoqroqda";
+
+function describe(onlyFront){
+  if (!detector){ say("Avval boshlash tugmasini bosing."); return; }
+  const list = onlyFront ? dets.filter(d => posOf(d) === "c") : dets;
+  if (!list.length){ say(onlyFront ? "Oldingizda hech narsa aniqlanmadi." : "Hech narsa aniqlanmadi. Telefonni sekin aylantirib ko'ring."); return; }
+  const groups = {};
+  for (const d of list){
+    const k = posOf(d) + "|" + d.label;
+    const g = groups[k] || (groups[k] = { pos: posOf(d), label: d.label, n: 0, h: 0 });
+    g.n++; g.h = Math.max(g.h, d.h);
+  }
+  const order = { c:0, l:1, r:2 };
+  const parts = Object.values(groups).sort((a,b) => order[a.pos] - order[b.pos] || b.h - a.h).slice(0, 5)
+    .map(g => `${POS[g.pos]}, ${distOf(g.h)}, ${g.n > 1 ? g.n + " ta " : ""}${NAMES[g.label]} bor.`);
+  say(parts.join(" "));
+}
+
+function guideCheck(now){
+  const near = dets.filter(d => OBSTACLE.has(d.label) && posOf(d) === "c" && d.h > 0.45).sort((a,b) => b.h - a.h)[0];
+  if (near && now - lastWarn > 3500){
+    lastWarn = now; buzz([200, 100, 200]); beep(440, 200);
+    say(`Ehtiyot bo'ling! Oldingizda, ${distOf(near.h)}, ${NAMES[near.label]}.`);
+    return;
+  }
+}
+
+// Svetofor rangini piksellar bo'yicha aniqlash: qizil -> kuting, yashil -> yuring
+const lcv = document.createElement("canvas"); lcv.width = 24; lcv.height = 48;
+const lctx = lcv.getContext("2d", { willReadFrequently: true });
+const LIGHT_TEXT = {
+  red: "Svetofor qizil. Kuting.",
+  yellow: "Svetofor sariq. Kuting.",
+  green: "Svetofor yashil. Yurishingiz mumkin, lekin mashinalarga quloq soling."
+};
+let lightState = null, lightCand = null, lightCandN = 0, lightSeenAt = 0, lightPos = "c";
+function lightColor(b){
+  try { lctx.drawImage(bvideo, b.originX, b.originY, Math.max(1, b.width), Math.max(1, b.height), 0, 0, 24, 48); } catch(e) { return null; }
+  const px = lctx.getImageData(0, 0, 24, 48).data;
+  let r = 0, g = 0, y = 0;
+  for (let i = 0; i < px.length; i += 4){
+    const R = px[i], G = px[i+1], B = px[i+2];
+    if (Math.max(R, G, B) < 140) continue;            // faqat yonib turgan chiroq
+    if (R > 150 && G < 110 && B < 120 && R > G * 1.6) r++;
+    else if (G > 140 && G > R * 1.25 && G >= B * 0.8) g++;
+    else if (R > 170 && G > 110 && B < 100 && G < R * 0.95) y++;
+  }
+  const best = Math.max(r, g, y);
+  if (best < 24 * 48 * 0.02) return null;
+  return best === r ? "red" : best === g ? "green" : "yellow";
+}
+function lightUpdate(now){
+  const light = dets.filter(d => d.label === "traffic light").sort((a,b) => b.h * b.w - a.h * a.w)[0];
+  if (!light){ if (now - lightSeenAt > 3000){ lightState = null; lightCand = null; } return; }
+  lightSeenAt = now; lightPos = posOf(light);
+  const c = lightColor(light.box);
+  if (!c) return;
+  if (c === lightCand) lightCandN++; else { lightCand = c; lightCandN = 1; }
+  // 3 marta ketma-ket bir xil rang chiqsa, o'zgarish deb hisoblaymiz
+  if (lightCandN >= 3 && c !== lightState){
+    const changed = lightState !== null;
+    lightState = c;
+    if (guide && now - lastWarn > 1500){
+      if (c === "green") buzz([100, 60, 100, 60, 100]); else buzz(400);
+      say((changed && c === "green" ? "Yashil yondi! " : "") + LIGHT_TEXT[c]);
+    }
+  }
+}
+function askLight(){
+  if (!detector){ say("Avval boshlash tugmasini bosing."); return; }
+  if (lightState && performance.now() - lightSeenAt < 2500){ say(`${POS[lightPos]} svetofor. ` + LIGHT_TEXT[lightState]); return; }
+  if (aiKey){ aiAnswer("Svetofor qaysi rangda yonmoqda? Raqamli taymer bo'lsa, necha soniya qolganini ayt. Men yursam bo'ladimi yoki kutishim kerakmi?"); return; }
+  say("Svetofor ko'rinmayapti. Telefonni ko'cha tomonga, biroz yuqoriga qaratib, sekin aylantiring.");
+}
+
+// =====================================================================
+// AI YORDAMCHI (Claude): zina, taymer, pul va istalgan savol
+// =====================================================================
+const AI_SYSTEM = `Sen ko'zi ojiz odamning yo'lboshchisisan. Rasm uning telefon kamerasidan olingan, kamera u qaragan tomonga qaragan.
+Faqat o'zbek tilida (lotin yozuvi) javob ber: qisqa, 1-3 ta gap, ovoz chiqarib o'qishga qulay. Markdown, ro'yxat, emoji ishlatma.
+Xavfsizlik birinchi o'rinda: zina (nechta pog'ona, yuqoriga yoki pastga, qancha masofada), chuqur, bordyur, to'siq, mashina, velosiped haqida aniq ayt.
+Yo'nalishni "oldingizda", "chapda", "o'ngda" deb, masofani taxminiy qadam yoki metrda ayt.
+Svetofor: qaysi rang yonayotganini va raqamli taymer bo'lsa necha soniya qolganini ayt. Qizil yoki sariq bo'lsa "kuting", yashil bo'lsa "yurishingiz mumkin, mashinalarga quloq soling" de.
+Pul ko'rsatilsa, valyutasi va qiymatini ayt. Dori yoki mahsulot bo'lsa, nomini ayt.
+Zinalarni sanay olmasang yoki narsa aniq ko'rinmasa, taxmin qilma: "aniq ko'rinmayapti" deb, telefonni qaysi tomonga burish kerakligini ayt.`;
+let aiKey = "", aiModel = "claude-sonnet-5-5", aiBusy = false;
+try { aiKey = localStorage.getItem("koprik_ai_key") || ""; aiModel = localStorage.getItem("koprik_ai_model") || aiModel; } catch(e) {}
+$("aiKey").value = aiKey; $("aiModel").value = aiModel;
+function showAiState(){ $("aiState").textContent = aiKey ? "✓ AI ulangan" : "AI ulanmagan"; $("aiState").className = aiKey ? "ok" : ""; }
+showAiState();
+$("aiSave").onclick = () => {
+  aiKey = $("aiKey").value.trim(); aiModel = $("aiModel").value.trim() || "claude-sonnet-5-5";
+  try { localStorage.setItem("koprik_ai_key", aiKey); localStorage.setItem("koprik_ai_model", aiModel); } catch(e) {}
+  showAiState();
+  say(aiKey ? "AI ulandi. Endi istalgan savol bering, masalan: nechta zina bor?" : "AI kaliti o'chirildi.");
+};
+function frameB64(){
+  const W = bvideo.videoWidth, H = bvideo.videoHeight, k = Math.min(1, 1024 / Math.max(W, H));
+  const c = document.createElement("canvas"); c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const x = c.getContext("2d");
+  if (flipLR){ x.translate(c.width, 0); x.scale(-1, 1); }   // chap-o'ng foydalanuvchiga mos bo'lsin
+  x.drawImage(bvideo, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.75).split(",")[1];
+}
+async function askAI(question, opts = {}){
+  if (!aiKey){ if (!opts.silent){ say("Bu savolga javob berish uchun AI kerak. Pastdagi AI sozlamalariga API kalitini kiriting."); $("aiBox").open = true; } return null; }
+  if (!detector || bvideo.readyState < 2){ if (!opts.silent) say("Avval boshlash tugmasini bosing."); return null; }
+  if (aiBusy) return null;
+  aiBusy = true;
+  if (!opts.silent){ $("bsay").textContent = "Qarayapman…"; beep(520, 90); }
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type":"application/json", "x-api-key":aiKey, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
+      body: JSON.stringify({ model: aiModel, max_tokens: 300, system: AI_SYSTEM,
+        messages: [{ role:"user", content: [
+          { type:"image", source:{ type:"base64", media_type:"image/jpeg", data: frameB64() } },
+          { type:"text", text: question }
+        ]}]})
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok){
+      const m = res.status === 401 ? "AI kaliti noto'g'ri." : res.status === 429 ? "AI band, birozdan keyin urinib ko'ring." : "AI xatosi: " + ((j.error && j.error.message) || res.status);
+      if (!opts.silent) say(m);
+      return null;
+    }
+    return (j.content || []).filter(b => b.type === "text").map(b => b.text).join(" ").trim() || null;
+  } catch(e){
+    console.error(e);
+    if (!opts.silent) say("AI bilan bog'lanib bo'lmadi. Internetni tekshiring.");
+    return null;
+  } finally { aiBusy = false; }
+}
+async function aiAnswer(q){ const t = await askAI(q); if (t) say(t); }
+
+// AI yo'lboshchi: har 5 soniyada yo'lni tekshiradi
+let aiGuide = false, aiTimer = null, lastAiGuide = "";
+const GUIDE_Q = "Men hozir shu tomonga yuryapman. Yo'limda zina, chuqur, bordyur, to'siq, mashina yoki svetofor bormi? Qanday yurishim kerakligini 1-2 qisqa gapda ayt. Hech qanday xavf bo'lmasa, faqat shuni yoz: Yo'l ochiq.";
+function setAiGuide(on, quiet){
+  if (on && !aiKey){ say("AI yo'lboshchi uchun avval API kalitini kiriting."); $("aiBox").open = true; return; }
+  aiGuide = on; clearInterval(aiTimer);
+  $("aiGuideBtn").setAttribute("aria-pressed", on);
+  $("aiGuideBtn").textContent = "AI yo'lboshchi: " + (on ? "yoqiq" : "o'chiq");
+  if (on){ aiTimer = setInterval(aiGuideTick, 5000); say("AI yo'lboshchi yoqildi. Yo'lni tekshirib, aytib boraman."); }
+  else if (!quiet) say("AI yo'lboshchi o'chirildi.");
+}
+async function aiGuideTick(){
+  if (mode !== "blind" || !aiGuide || aiBusy || activeRec || speechSynthesis.speaking) return;
+  const t = await askAI(GUIDE_Q, { silent: true });
+  if (!t || !aiGuide) return;
+  const clear = /yo'l ochiq/i.test(t.replace(/[ʻʼ‘’`]/g, "'"));
+  const wasClear = /yo'l ochiq/i.test(lastAiGuide.replace(/[ʻʼ‘’`]/g, "'"));
+  lastAiGuide = t;
+  if (clear && wasClear) return;      // "Yo'l ochiq"ni qayta-qayta takrorlamaymiz
+  if (!clear) buzz(150);
+  say(t);
+}
+function setGuide(on){
+  guide = on;
+  $("guideBtn").setAttribute("aria-pressed", on);
+  $("guideBtn").textContent = "Yo'l kuzatuvi: " + (on ? "yoqiq" : "o'chiq");
+  const lightNow = on && lightState && performance.now() - lightSeenAt < 2500 ? " " + LIGHT_TEXT[lightState] : "";
+  say(on ? "Yo'l kuzatuvi yoqildi. To'siq va svetoforni aytib boraman." + lightNow : "Yo'l kuzatuvi o'chirildi.");
+}
+
+// ---------- Matnni o'qish (Tesseract, birinchi marta yuklanadi) ----------
+let ocr = null, reading = false;
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); }); }
+async function readText(){
+  if (!detector){ say("Avval boshlash tugmasini bosing."); return; }
+  if (reading) return;
+  reading = true;
+  try {
+    if (!ocr){
+      say("Matn o'qish birinchi marta yuklanmoqda, biroz kuting.");
+      if (!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+      ocr = await Tesseract.createWorker(["uzb", "rus", "eng"]);
+    }
+    say("Telefonni qimirlatmang. O'qiyapman.");
+    const c = document.createElement("canvas");
+    c.width = bvideo.videoWidth; c.height = bvideo.videoHeight;
+    c.getContext("2d").drawImage(bvideo, 0, 0);
+    const { data } = await ocr.recognize(c);
+    const text = (data.text || "").replace(/\s+/g, " ").trim();
+    if (text.replace(/[^\p{L}]/gu, "").length < 3){ say("Matn topilmadi. Matnni kameraga yaqinroq tuting."); }
+    else {
+      const cyr = (text.match(/[Ѐ-ӿ]/g) || []).length, lat = (text.match(/[A-Za-z]/g) || []).length;
+      lastSaid = text; $("bsay").textContent = text;
+      speakIn(text, cyr > lat ? "ru" : "uz");
+    }
+  } catch(e){ console.error(e); say("Matnni o'qib bo'lmadi. Internetni tekshiring."); }
+  reading = false;
+}
+
+// ---------- Ovozli buyruqlar ----------
+const HELP = "Menga istalgan savol bering, masalan: nechta zina bor, svetofor qanday, bu necha so'm. Buyruqlar: atrofda nima bor, matnni o'qi, yo'lni kuzat, yo'l ko'rsat, to'xta, takrorla.";
+function command(raw){
+  const t = raw.toLowerCase().replace(/[ʻʼ‘’`]/g, "'");
+  if (!t.trim()){ say("Hech narsa eshitmadim. Qaytadan urinib ko'ring."); return; }
+  if (/yordam|buyruq|nima qila/.test(t)) say(HELP);
+  else if (/to'xta|toxta|^bas|o'chir|ochir|jim/.test(t)){
+    speechSynthesis.cancel();
+    if (guide) setGuide(false);
+    if (aiGuide) setAiGuide(false);
+  }
+  else if (/takror|qayta/.test(t)) say(lastSaid || "Hali hech narsa aytmadim.");
+  else if (/muloqot/.test(t)) setMode("bridge");
+  else if (/eshitish|imo.?ishora|kar rejim/.test(t)) setMode("deaf");
+  else if (/bosh sahifa|rejimni almashtir|chiqish/.test(t)){ setMode("home"); welcome(true); }
+  else if (/svetofor|svetafor|chiroq/.test(t)) askLight();
+  else if (/matnni o'qi|matnni oqi|o'qib ber|oqib ber|yozuvni/.test(t)) readText();
+  else if (/yo'l ko'rsat|yol korsat|yo'lboshchi|yolboshchi/.test(t)) setAiGuide(true);
+  else if (/kuzat/.test(t)){ if (!guide) setGuide(true); else say("Yo'l kuzatuvi allaqachon yoqiq."); }
+  else if (aiKey) aiAnswer(raw);       // zina, pul, yo'nalish va boshqa har qanday savol
+  else if (/zina|pul|so'm|som|necha|qayerga|qaysi tomon/.test(t)){ say("Bu savol uchun AI kerak. Pastdagi AI sozlamalariga API kalitini kiriting."); $("aiBox").open = true; }
+  else if (/old/.test(t)) describe(true);
+  else if (/nima|atrof|bor|ko'r|kor/.test(t)) describe(false);
+  else say(`"${raw}" — tushunmadim. Yordam deb ayting.`);
+}
+function listenCommand(){
+  if (!SR){ say("Bu brauzer ovozli buyruqlarni tanimaydi. Chrome'dan foydalaning."); return; }
+  if (activeRec){ stopListening(); $("micBtn").classList.remove("listening"); $("micBtn").textContent = "🎤 Gapiring"; return; }
+  speechSynthesis.cancel(); beep(880, 120);
+  const r = new SR(); activeRec = r;
+  r.lang = "uz-UZ"; r.interimResults = true; r.continuous = false;
+  let text = "";
+  $("micBtn").classList.add("listening"); $("micBtn").textContent = "Eshityapman…";
+  r.onresult = e => { text = [...e.results].map(x => x[0].transcript).join(" "); $("bsay").textContent = "🎤 " + text; };
+  r.onerror = e => { if (e.error === "not-allowed") text = "\u0000"; };
+  r.onend = () => {
+    activeRec = null; $("micBtn").classList.remove("listening"); $("micBtn").textContent = "🎤 Gapiring";
+    if (text === "\u0000") say("Mikrofonga ruxsat berilmadi."); else { beep(660, 80); command(text); }
+  };
+  try { r.start(); } catch(e) { activeRec = null; }
+}
+
+$("describeBtn").onclick = () => describe(false);
+$("micBtn").onclick = listenCommand;
+$("guideBtn").onclick = () => setGuide(!guide);
+$("readBtn").onclick = readText;
+$("lightBtn").onclick = askLight;
+$("aiGuideBtn").onclick = () => setAiGuide(!aiGuide);
+document.addEventListener("keydown", e => {
+  if (mode !== "blind" || e.target.matches("input,textarea")) return;
+  const k = e.key.toLowerCase();
+  if (k === " "){ e.preventDefault(); $("bstart").hidden ? describe(false) : startBlind(); }
+  else if (k === "m") listenCommand();
+  else if (k === "g") setGuide(!guide);
+  else if (k === "r") readText();
+  else if (k === "a") setAiGuide(!aiGuide);
+  else if (k === "l") askLight();
+});
+
+// =====================================================================
+// REJIMLAR VA YO'NALTIRISH
+// =====================================================================
+let mode = "home";
+const VIEWS = { home:"homeView", blind:"blindView", deaf:"deafView", bridge:"deafView" };
+const SUB = { home:"Kar va ko'zi ojiz insonlar uchun muloqot yordamchisi", blind:"Ko'rish yordamchisi", deaf:"Imo-ishora tarjimoni", bridge:"Kar ↔ ko'zi ojiz muloqoti" };
+const showView = m => { for (const id of new Set(Object.values(VIEWS))) $(id).hidden = id !== VIEWS[m]; };
+function setMode(m){
+  if (!VIEWS[m]) m = "home";
+  if (m === mode) return;
+  // Oldingi rejimni to'xtatamiz
+  stopCamera(); stopListening(); hearing = false; setHearBtn(false);
+  try { speechSynthesis.cancel(); } catch(e) {}
+  if (guide){ guide = false; $("guideBtn").setAttribute("aria-pressed", false); $("guideBtn").textContent = "Yo'l kuzatuvi: o'chiq"; }
+  if (aiGuide) setAiGuide(false, true);
+  mode = m;
+  showView(m);
+  $("bridgeNote").hidden = m !== "bridge";
+  if (m === "bridge") $("autoSpeak").checked = true;
+  $("homeBtn").hidden = m === "home";
+  $("subtitle").textContent = SUB[m];
+  // Kamerani qayta yoqish ekranlarini ko'rsatamiz
+  $("overlay").classList.remove("hide"); $("startBtn").disabled = false; $("overlayText").textContent = "Kamerani yoqing va qo'lingizni ko'rsating";
+  $("bstart").hidden = false; $("bstartBtn").disabled = false; $("bstartText").textContent = "Boshlash uchun ekranning istalgan joyiga bosing";
+  const hash = { home:"", blind:"#korish", deaf:"#eshitish", bridge:"#muloqot" }[m];
+  if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname);
+  if (m !== "home"){ try { localStorage.setItem("koprik_mode", m); } catch(e) {} }
+  $("homeHint").hidden = m !== "home";
+  if (m === "blind") startBlind();   // tugma bosilganda darhol boshlanadi
+  // Kar rejimiga adashib kirib qolgan ko'zi ojiz odam uchun ovozli maslahat
+  if (m === "deaf" || m === "bridge") speakIn("Imo-ishora rejimi ochildi. Ko'zi ojiz bo'lsangiz, ekranni bir soniya bosib turing.", "uz");
+}
+
+// ---------- Ko'zi ojiz odam uchun: ko'rmasdan rejim tanlash ----------
+const WELCOME = "Assalomu alaykum, bu Ko'prik ilovasi. Ko'zi ojiz bo'lsangiz, ekranni bir soniya bosib turing yoki signaldan keyin \"ko'rish\" deb ayting. Eshitish rejimi uchun \"eshitish\" deb ayting.";
+let welcomed = false;
+function welcome(force){
+  if (welcomed && !force) return;
+  welcomed = true;
+  $("announce").textContent = WELCOME;
+  speakIn(WELCOME, "uz", () => { if (mode === "home") listenMode(); });
+}
+function listenMode(){
+  if (!SR || activeRec) return;
+  beep(880, 120);
+  const r = new SR(); activeRec = r;
+  r.lang = "uz-UZ"; r.interimResults = false; r.continuous = false;
+  let text = "";
+  r.onresult = e => { text = [...e.results].map(x => x[0].transcript).join(" ").toLowerCase().replace(/[ʻʼ‘’`]/g, "'"); };
+  r.onend = () => {
+    activeRec = null;
+    if (mode !== "home") return;
+    if (/ko'r|kor|ojiz|ko'zi/.test(text)) setMode("blind");
+    else if (/muloqot/.test(text)) setMode("bridge");
+    else if (/eshit|kar|imo/.test(text)) setMode("deaf");
+    else if (text) speakIn("Tushunmadim. Ko'rish rejimi uchun ekranni bir soniya bosib turing.", "uz");
+  };
+  try { r.start(); } catch(e) { activeRec = null; }
+}
+// Bosh sahifada birinchi bosish: ovozli yo'riqnoma (kartochka ustiga bosilsa, u odatdagidek ochiladi)
+$("homeView").addEventListener("pointerdown", e => { if (mode === "home" && !e.target.closest(".mode")) welcome(); });
+$("homeHint").addEventListener("pointerdown", () => welcome());
+$("srBlind").onclick = () => setMode("blind");
+
+// Uzoq bosish (1 soniya) istalgan joyda: ko'rish rejimi; ko'rish rejimida esa - gapirish
+let lpTimer = null, lpStart = null, lpFired = false;
+document.addEventListener("pointerdown", e => {
+  if (e.target.closest("input,textarea,select,a,details")) return;
+  lpFired = false; lpStart = { x: e.clientX, y: e.clientY };
+  clearTimeout(lpTimer);
+  lpTimer = setTimeout(() => {
+    lpFired = true; buzz(80);
+    if (mode !== "blind"){ stopListening(); setMode("blind"); }
+    else if (!$("bstart").hidden) startBlind();
+    else listenCommand();
+  }, 1000);
+}, true);
+const lpCancel = () => clearTimeout(lpTimer);
+document.addEventListener("pointerup", lpCancel, true);
+document.addEventListener("pointercancel", lpCancel, true);
+document.addEventListener("pointermove", e => { if (lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 25) lpCancel(); }, true);
+// Uzoq bosishdan keyingi "click" boshqa tugmani bosib yubormasin
+document.addEventListener("click", e => { if (lpFired){ e.preventDefault(); e.stopPropagation(); lpFired = false; } }, true);
+document.addEventListener("contextmenu", e => { if (e.target.closest(".home,.bview")) e.preventDefault(); });
+// Ko'rish rejimida videoga bosish: atrofni aytish
+$("bstage").addEventListener("click", () => { if ($("bstart").hidden) describe(false); });
+$("goBlind").onclick = () => setMode("blind");
+$("goDeaf").onclick = () => setMode("deaf");
+$("goBridge").onclick = () => setMode("bridge");
+$("homeBtn").onclick = () => setMode("home");
+
+// Havola orqali to'g'ridan-to'g'ri rejimni ochish: fayl.html#korish yoki #eshitish
+{
+  let h = location.hash;
+  if (!h){
+    let saved = ""; try { saved = localStorage.getItem("koprik_mode") || ""; } catch(e) {}
+    h = { blind:"#korish", deaf:"#eshitish", bridge:"#muloqot" }[saved] || "";
+  }
+  if (h === "#eshitish") setMode("deaf");
+  else if (h === "#muloqot") setMode("bridge");
+  else if (h === "#korish"){
+    // Brauzer ovozni bosishsiz yoqmaydi, shuning uchun "Boshlash" ekrani turadi
+    mode = "blind";
+    showView("blind"); $("homeHint").hidden = true;
+    history.replaceState(null, "", "#korish");
+    $("homeBtn").hidden = false; $("subtitle").textContent = SUB.blind;
+  }
+}
+
+rebuildLib(); renderDict(); renderCustom(); renderSentence(); renderRsl(); cloudStart();
+}
+</script>
+</body>
+</html>
