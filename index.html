@@ -126,6 +126,7 @@ button.listening{background:var(--red)!important;color:#fff!important}
 .rsl a,.rsl button{min-height:40px;padding:0 12px;border-radius:10px;font-size:14px;display:inline-flex;align-items:center;text-decoration:none;font-weight:500}
 .rsl a{background:#eceefa;color:var(--ink)}
 .rsl button.recording{background:var(--red);color:#fff}
+.sentence.final{border-style:solid;border-color:var(--blue);background:#f6f7ff}
 .book{position:relative;background:#eef0f7;border-radius:12px;overflow:auto;max-height:70vh}
 .book canvas{display:block;width:100%;height:auto}
 .booknav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
@@ -277,13 +278,22 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
     <section class="card">
       <h2>Gap</h2>
       <div class="sentence" id="sentence" dir="auto" aria-live="polite"></div>
+      <div class="note" id="chips" style="margin:-4px 0 10px"></div>
       <div class="note" id="sentenceUz" style="margin:-4px 0 12px"></div>
       <div class="row">
+        <button class="primary" id="aiSentBtn">✨ Gapga aylantirish</button>
         <button class="primary" id="speakBtn">🔊 O'qib berish</button>
         <button id="undoBtn">⌫ Oxirgi so'z</button>
         <button id="copyBtn">Nusxa olish</button>
         <button class="danger" id="clearBtn">Tozalash</button>
       </div>
+      <label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="autoSent" checked> Ishoralardan keyin to'xtasam, gapni avtomatik tavsiya qilsin</label>
+      <div class="status" id="aiSentStatus"></div>
+      <details id="aiDeafBox">
+        <summary>AI sozlamalari (gapga aylantirish uchun)</summary>
+        <p class="note">Ishoralar va ularning sinonimlari Claude AI'ga yuboriladi; AI mazmunga mos so'zlarni tanlab, to'g'ri gap taklif qiladi. Anthropic API kaliti kerak (console.anthropic.com). Kalit faqat shu brauzerda saqlanadi — uni GitHub'dagi faylga yozmang.</p>
+        <div class="row"><input type="text" id="aiKey2" placeholder="sk-ant-..." autocomplete="off" style="flex:1 1 220px"><button id="aiSave2">Saqlash</button></div>
+      </details>
     </section>
 
     <section class="card">
@@ -385,7 +395,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
         <input type="text" id="newLabel" placeholder="So'z yoki ibora" style="flex:1 1 180px">
         <button class="primary" id="recBtn">● Yozib olish</button>
       </div>
-      <label class="f" for="newTr" style="margin-top:10px">Tarjimalar (ixtiyoriy), masalan: <code>en=Thank you; ru=Спасибо</code></label>
+      <label class="f" for="newTr" style="margin-top:10px">Tarjima va sinonimlar (ixtiyoriy), masalan: <code>uz=rahmat|tashakkur; ru=Спасибо|благодарю; en=Thank you</code></label>
       <input type="text" id="newTr" placeholder="en=...; ru=...; tr=...">
       <div class="status" id="recStatus">Nom yozing va tugmani bosing. 3 soniyadan keyin 2 soniya yoziladi: qo'l qimirlasa harakatli, qimirlamasa qotgan ishora sifatida saqlanadi.</div>
       <ul class="custom" id="customList"></ul>
@@ -784,10 +794,39 @@ function renderCustom(){
 // ---------- Gap va ovoz ----------
 // Gapda so'zlar til mustaqil saqlanadi, til almashsa butun gap tarjima bo'ladi
 let words = []; // {t:"sign", id} | {t:"custom", label}
-const wordText = (w, l=lang) => w.t === "sign" ? SIGN[w.id].w[l] : (l === lang ? customWord(w.label) : ((LIB[w.label] && LIB[w.label].tr[l]) || w.label));
-const sentenceText = () => words.map(w => wordText(w)).join(lang === "zh" ? "" : " ");
+// Sinonimlar: lug'atdagi "Ovqat (oziq, taom)" -> [Ovqat, oziq, taom]; jamoa "|" bilan kiritganlari ham
+function synList(str){
+  const out = [];
+  for (const part of String(str || "").split(/[(),;|]/)){
+    const t = part.trim();
+    if (t && !out.some(x => x.toLowerCase() === t.toLowerCase())) out.push(t);
+  }
+  return out;
+}
+function synonyms(w, l = lang){
+  if (w.t === "sign") return [SIGN[w.id].w[l]];
+  const d = WORD_BY_LABEL.get(w.label.toLowerCase());
+  const tr = (LIB[w.label] && LIB[w.label].tr) || (d && d.tr) || {};
+  let list = tr[l] ? synList(tr[l]) : [];
+  if (d && l === "uz") list = list.concat(synList(d.uz));
+  if (d && l === "ru") list = list.concat(synList(d.ru));
+  if (d && l === "en") list = list.concat(synList(d.en));
+  list = list.filter((x, i) => list.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
+  return list.length ? list : [w.label];
+}
+// Foydalanuvchi sinonimni o'zi tanlagan bo'lsa, o'shani ishlatamiz
+const wordText = (w, l = lang) => (w.choice && w.choice.l === l) ? w.choice.t : synonyms(w, l)[0];
+let finalText = "", lastSig = "";
+const rawText = () => words.map(w => wordText(w)).join(lang === "zh" ? "" : " ");
+const sentenceText = () => finalText || rawText();
 function renderSentence(){
+  // So'zlar yoki til o'zgarsa, avvalgi AI taklifi eskiradi
+  const sig = lang + "#" + words.map(w => (w.id || w.label) + (w.choice ? "=" + w.choice.t : "")).join("|");
+  if (sig !== lastSig){ lastSig = sig; finalText = ""; $("aiSentStatus").textContent = ""; }
   $("sentence").textContent = sentenceText();
+  $("sentence").classList.toggle("final", !!finalText);
+  // AI gapi ko'rsatilganda asl ishoralar ham ko'rinib tursin (ma'no buzilgan bo'lsa, sezish uchun)
+  $("chips").textContent = finalText ? "Ishoralar: " + words.map(w => wordText(w)).join(" · ") : "";
   $("sentenceUz").textContent = lang !== "uz" && words.length ? "O'zbekcha: " + words.map(w => wordText(w, "uz")).join(" ") : "";
 }
 let voices = [];
@@ -807,8 +846,8 @@ function speakIn(text, code, onend){
 }
 const speak = text => speakIn(text, lang);
 $("speakBtn").onclick = () => speak(sentenceText());
-$("undoBtn").onclick = () => { words.pop(); renderSentence(); };
-$("clearBtn").onclick = () => { words = []; renderSentence(); };
+$("undoBtn").onclick = () => { words.pop(); renderSentence(); scheduleSentence(); };
+$("clearBtn").onclick = () => { words = []; renderSentence(); clearTimeout(sentTimer); };
 $("copyBtn").onclick = async () => {
   try { await navigator.clipboard.writeText(sentenceText()); $("copyBtn").textContent = "Nusxalandi ✓"; }
   catch(e){ $("copyBtn").textContent = "Nusxalab bo'lmadi"; }
@@ -2616,7 +2655,7 @@ $("motionAuto").onchange = showTh;
 try { if (localStorage.getItem("koprik_demo") === "0") $("useDemo").checked = false; } catch(e) {}
 $("useDemo").onchange = () => { try { localStorage.setItem("koprik_demo", $("useDemo").checked ? "1" : "0"); } catch(e) {} };
 function commitWord(item){
-  words.push(item); renderSentence();
+  words.push(item); renderSentence(); scheduleSentence();
   if ($("autoSpeak").checked) speak(wordText(item));
 }
 
@@ -2651,8 +2690,7 @@ function loop(){
     // Titrash darajasi faqat qo'l tinch turganda o'rganiladi; sezish chegarasi 0.05–0.10 oralig'ida qoladi
     const eOn = Math.min(0.1, Math.max(0.05, noiseEst * 2.5)), eOff = eOn * 0.7;
     if (e && !seg && e < eOn) noiseEst = e < noiseEst ? noiseEst * 0.9 + e * 0.1 : noiseEst * 0.98 + e * 0.02;
-    // Qo'l kadrga endi kirdi: birinchi 0.3 s ni (qo'lni joyiga keltirish) harakatli ishora deb hisoblamaymiz
-    if (lm && !recording && e > eOn && now - appearAt > 300){ if (!seg) seg = { start: now - 250, lastMove: now }; }
+    if (lm && !recording && e > eOn){ if (!seg) seg = { start: Math.max(now - 250, appearAt), lastMove: now }; }
     if (seg && e > eOff) seg.lastMove = now;
     if (seg && !recording){
       const ended = now - seg.lastMove > 350, tooLong = now - seg.start > 4200;
@@ -2951,6 +2989,7 @@ function showAiState(){ $("aiState").textContent = aiKey ? "✓ AI ulangan" : "A
 showAiState();
 $("aiSave").onclick = () => {
   aiKey = $("aiKey").value.trim(); aiModel = $("aiModel").value.trim() || "claude-sonnet-5-5";
+  if ($("aiKey2")) $("aiKey2").value = aiKey;
   try { localStorage.setItem("koprik_ai_key", aiKey); localStorage.setItem("koprik_ai_model", aiModel); } catch(e) {}
   showAiState();
   say(aiKey ? "AI ulandi. Endi istalgan savol bering, masalan: nechta zina bor?" : "AI kaliti o'chirildi.");
@@ -3111,6 +3150,68 @@ document.addEventListener("keydown", e => {
   else if (k === "a") setAiGuide(!aiGuide);
   else if (k === "l") askLight();
 });
+
+// =====================================================================
+// ✨ GAPGA AYLANTIRISH: ishoralar ketma-ketligi -> mazmunga mos sinonimlar bilan to'g'ri gap
+// =====================================================================
+$("aiKey2").value = aiKey;
+$("aiSave2").onclick = () => {
+  aiKey = $("aiKey2").value.trim();
+  try { localStorage.setItem("koprik_ai_key", aiKey); } catch(e) {}
+  $("aiKey").value = aiKey; showAiState();
+  $("aiSentStatus").textContent = aiKey ? "✓ AI ulandi. Endi \"✨ Gapga aylantirish\"ni bosing." : "AI kaliti o'chirildi.";
+};
+const LANG_NAME = { uz:"o'zbek (lotin yozuvi)", en:"ingliz", ru:"rus", tr:"turk", ko:"koreys", ar:"arab", de:"nemis", zh:"xitoy" };
+const SENT_SYSTEM = `Sen kar insonning imo-ishora tarjimonisan. Senga imo-ishoralar ketma-ketligi beriladi.
+Imo-ishora tilida grammatik qo'shimchalar yo'q va so'z tartibi boshqacha bo'lishi mumkin. Har bir ishora uchun bir nechta sinonim berilgan.
+Vazifa: har bir ishora uchun MAZMUNGA ENG MOS sinonimni tanlab, so'ralgan tilda tabiiy va grammatik to'g'ri gap tuz.
+Qoidalar: ishoralarning ma'nosini o'zgartirma; inkor ("yo'q", "emas", "kerak emas") va savol ma'nosini albatta saqla;
+yangi ma'lumot qo'shma; ishoralar tartibini mazmun uchun kerak bo'lsagina o'zgartir. Eng ehtimolli bitta gapni ber (qo'shimcha ikkitasini ham berishing mumkin, lekin eng mosi birinchi turishi shart).
+Javobni FAQAT JSON ko'rinishida yoz: {"variants": ["...", "..."]}`;
+async function aiChat(system, text, maxTokens = 400){
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type":"application/json", "x-api-key":aiKey, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
+    body: JSON.stringify({ model: aiModel, max_tokens: maxTokens, system, messages: [{ role:"user", content: text }] })
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(res.status === 401 ? "AI kaliti noto'g'ri." : res.status === 429 ? "AI band, birozdan keyin urinib ko'ring." : ((j.error && j.error.message) || "HTTP " + res.status));
+  return (j.content || []).filter(b => b.type === "text").map(b => b.text).join("\n");
+}
+let sentBusy = false, sentTimer = null;
+async function recommendSentence(auto){
+  if (!words.length){ if (!auto) $("aiSentStatus").textContent = "Avval bir nechta ishorani ko'rsating."; return; }
+  if (!aiKey){ if (!auto){ $("aiDeafBox").open = true; $("aiSentStatus").textContent = "Gap tavsiyasi uchun pastdagi AI sozlamalariga kalitni kiriting."; } return; }
+  if (sentBusy) return;
+  const sig = lastSig;
+  const lines = words.map((w, i) => {
+    const uz = synonyms(w, "uz"), ru = synonyms(w, "ru").filter(x => !uz.includes(x)), en = synonyms(w, "en").filter(x => !uz.includes(x));
+    return `${i + 1}. ${uz.join(", ")}` + (ru.length ? ` | ru: ${ru.join(", ")}` : "") + (en.length ? ` | en: ${en.join(", ")}` : "");
+  }).join("\n");
+  sentBusy = true; $("aiSentBtn").disabled = true; $("aiSentStatus").textContent = "✨ Gap tuzilmoqda…";
+  try {
+    const out = await aiChat(SENT_SYSTEM, `Imo-ishoralar ketma-ketligi:\n${lines}\n\nGapni ${LANG_NAME[lang] || lang} tilida tuz.`);
+    const m = out.match(/\{[\s\S]*\}/);
+    let variants = [];
+    try { variants = (JSON.parse(m ? m[0] : out).variants || []).filter(v => typeof v === "string" && v.trim()); } catch(e) {}
+    if (!variants.length) variants = out.split("\n").map(x => x.replace(/^[-*\d.\s"]+|"$/g, "").trim()).filter(Boolean);
+    if (!variants.length) throw new Error("AI javobini tushunib bo'lmadi.");
+    if (sig !== lastSig) return;                 // shu orada yangi ishora qo'shildi: eski tavsiyani ko'rsatmaymiz
+    finalText = variants[0].trim();
+    $("sentence").textContent = finalText; $("sentence").classList.add("final");
+    $("chips").textContent = "Ishoralar: " + words.map(w => wordText(w)).join(" · ");
+    $("aiSentStatus").textContent = "✨ Tavsiya qilingan gap. Yangi ishora ko'rsatsangiz, gap qaytadan tuziladi.";
+    if ($("autoSpeak").checked) speak(finalText);
+  } catch(e){ $("aiSentStatus").textContent = "Gap tuzib bo'lmadi: " + e.message; }
+  finally { sentBusy = false; $("aiSentBtn").disabled = false; }
+}
+$("aiSentBtn").onclick = () => recommendSentence(false);
+// Ishoralardan keyin 2.5 soniya yangi ishora bo'lmasa, gap o'zi tavsiya qilinadi
+function scheduleSentence(){
+  clearTimeout(sentTimer);
+  if (!$("autoSent").checked || words.length < 2 || !aiKey) return;
+  sentTimer = setTimeout(() => { if (!finalText) recommendSentence(true); }, 2500);
+}
 
 // =====================================================================
 // REJIMLAR VA YO'NALTIRISH
