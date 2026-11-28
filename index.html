@@ -143,6 +143,7 @@ button.listening{background:var(--red)!important;color:#fff!important}
 @media(prefers-reduced-motion:reduce){.flash{animation:none}}
 .modelbox{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:12px;display:grid;gap:8px}
 .modelbox .hint{font-size:14px;opacity:.8}
+.bheard{min-height:26px;font-size:18px;color:#9fd;padding:2px 4px}
 </style>
 </head>
 <body>
@@ -191,9 +192,10 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       </div>
     </div>
     <div class="bsay" id="bsay" aria-live="assertive"></div>
+    <div class="bheard" id="bheard" aria-hidden="true"></div>
     <div class="bbig">
       <button class="big" id="describeBtn">Atrofda nima bor?</button>
-      <button class="big" id="micBtn">🎤 Gapiring</button>
+      <button class="big" id="micBtn" aria-pressed="true">🎤 Doim eshitaman: yoqiq</button>
     </div>
     <div class="bbig">
       <button class="sec" id="guideBtn" aria-pressed="false">Yo'l kuzatuvi: o'chiq</button>
@@ -203,7 +205,8 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <button class="sec" id="lightBtn">Svetofor qanday?</button>
       <button class="sec" id="readBtn">Matnni o'qish</button>
     </div>
-    <p class="help"><b>Istalgan savolni bering:</b> "Nechta zina bor?", "Svetofor qanday, yursam bo'ladimi?", "Bu necha so'mlik pul?", "Qaysi tomonga yursam bo'ladi?", "Bu qanday dori?"<br>
+    <p class="help"><b>Tugma bosish shart emas:</b> ilova doim eshitib turadi, istalgan payt gapiring. Ilova gapirayotganda uni to'xtatish uchun ekranning istalgan joyiga bir marta bosing.<br>
+    <b>Istalgan savolni bering:</b> "Qo'limda nima bor?", "Qo'limdagi pul necha so'm?", "Nechta zina bor?", "Svetofor qanday, yursam bo'ladimi?", "Bu necha so'mlik pul?", "Qaysi tomonga yursam bo'ladi?", "Bu qanday dori?"<br>
     <b>Buyruqlar:</b> "Atrofda nima bor", "Matnni o'qi", "Yo'lni kuzat", "To'xta", "Takrorla", "Yordam".<br>
     <b>Klaviatura:</b> Probel — atrof, M — gapirish, G — yo'l kuzatuvi, A — AI yo'lboshchi, R — matn o'qish.</p>
     <details id="aiBox">
@@ -878,6 +881,7 @@ if ("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged 
 function speakIn(text, code, onend){
   if (!("speechSynthesis" in window) || !text){ if (onend) onend(); return; }
   speechSynthesis.cancel();
+  if (typeof pauseAlways === "function") pauseAlways();   // ilova gapirayotganda o'z ovozini "buyruq" deb eshitmasin
   const u = new SpeechSynthesisUtterance(text);
   let v = voices.find(v => v.lang.toLowerCase().startsWith(code));
   if (!v && code === "uz") v = voices.find(v => v.lang.startsWith("tr"));
@@ -2998,7 +3002,7 @@ const NAMES = {
   scissors:"qaychi", "teddy bear":"o'yinchoq ayiq", "hair drier":"fen", toothbrush:"tish cho'tkasi"
 };
 // Yo'lda to'siq bo'lishi mumkin bo'lgan narsalar
-const OBSTACLE = new Set(["person","bicycle","car","motorcycle","bus","truck","chair","bench","dog","couch","dining table","bed","potted plant","fire hydrant","suitcase","toilet","horse","cow"]);
+const OBSTACLE = new Set(["person","bicycle","car","motorcycle","bus","truck","train","chair","bench","dog","cat","couch","dining table","bed","potted plant","fire hydrant","parking meter","stop sign","suitcase","toilet","horse","cow","sheep","refrigerator","tv","oven","sink"]);
 const POS = { c:"Oldingizda", l:"Chap tomoningizda", r:"O'ng tomoningizda" };
 
 let detector = null, flipLR = false, dets = [], lastDetAt = 0, blindLoop = false, guide = false, lastSaid = "", lastWarn = 0, lastLight = 0;
@@ -3031,7 +3035,10 @@ async function startBlind(){
     $("bstage").classList.toggle("mirror", flipLR);
     $("bstart").hidden = true;
     if (!blindLoop){ blindLoop = true; requestAnimationFrame(bLoop); }
-    say("Tayyor. Atrofni bilish uchun yuqoridagi katta tugmani bosing. Buyruq berish uchun gapirish tugmasini bosing.");
+    if (!guide) setGuide(true, true);
+    if (aiKey && !aiGuide) setAiGuide(true, true);      // zina, chuqur, bordyur: bularni faqat AI ko'radi
+    startAlways();
+    say("Tayyor. Men doim eshitaman, tugma bosish shart emas: istalgan savolingizni ayting, masalan, qo'limda nima bor. Yo'ldagi to'siq, mashina va svetofordan o'zim ogohlantiraman." + (aiKey ? "" : " Zina va pulni aniqlash uchun AI kalitini kiritish kerak."));
   } catch(e){
     console.error(e);
     const msg = e.name === "NotAllowedError" ? "Kameraga ruxsat berilmadi." : "Kamerani yoki modelni ishga tushirib bo'lmadi. Internetni tekshiring.";
@@ -3100,12 +3107,56 @@ function describe(onlyFront){
   say(parts.join(" "));
 }
 
+// ---------- Xavfdan ogohlantirish (doim yoqiq) ----------
+// Transport har tomonda xavfli (ayniqsa yaqinlashayotgan bo'lsa); stul, stol, odam kabi to'siqlar to'g'ri oldinda bo'lsa xavfli
+const VEHICLE = new Set(["car", "bus", "truck", "motorcycle", "bicycle", "train"]);
+let hzTrack = {}, hzWarned = {};
 function guideCheck(now){
-  const near = dets.filter(d => OBSTACLE.has(d.label) && posOf(d) === "c" && d.h > 0.45).sort((a,b) => b.h - a.h)[0];
-  if (near && now - lastWarn > 3500){
-    lastWarn = now; buzz([200, 100, 200]); beep(440, 200);
-    say(`Ehtiyot bo'ling! Oldingizda, ${distOf(near.h)}, ${NAMES[near.label]}.`);
-    return;
+  const cand = [];
+  for (const d of dets){
+    const pos = posOf(d), key = d.label + "|" + pos;
+    // Yaqinlashish: bir soniya ichida narsa kattalashib borayotgan bo'lsa
+    const tr = hzTrack[key];
+    let grow = 0;
+    if (tr && now - tr.t < 1500) grow = (d.h - tr.h) / Math.max(0.05, tr.h) / Math.max(0.25, (now - tr.t) / 1000);
+    hzTrack[key] = tr && now - tr.t < 700 ? tr : { h: d.h, t: now };
+    let level = 0;
+    if (VEHICLE.has(d.label)){
+      if (d.h > 0.5 || (pos === "c" && d.h > 0.28) || grow > 0.35) level = 3;
+      else if (d.h > 0.16) level = 1;
+    } else if (OBSTACLE.has(d.label)){
+      if (pos === "c" && d.h > 0.6) level = 3;
+      else if (pos === "c" && d.h > 0.4) level = 2;
+      else if (pos !== "c" && d.h > 0.75) level = 1;
+    } else if (pos === "c" && d.h > 0.65 && d.w > 0.3) level = 2;   // boshqa katta narsa to'g'ri oldinda
+    if (level) cand.push({ d, pos, key, level, grow });
+  }
+  for (const k in hzTrack) if (now - hzTrack[k].t > 3000) delete hzTrack[k];
+  if (!cand.length) return;
+  cand.sort((a, b) => b.level - a.level || b.d.h - a.d.h);
+  const c = cand[0], w = hzWarned[c.key];
+  // Bir xil narsani qayta-qayta aytmaymiz: faqat ancha yaqinlashsa yoki vaqt o'tsa
+  const gap = c.level === 3 ? 2500 : c.level === 2 ? 5000 : 9000;
+  if (w && now - w.t < gap && c.d.h < w.h * 1.3) return;
+  if (now - lastWarn < (c.level === 3 ? 1200 : 3000)) return;
+  lastWarn = now; hzWarned[c.key] = { t: now, h: c.d.h };
+  const name = NAMES[c.d.label], where = POS[c.pos], near = distOf(c.d.h), coming = c.grow > 0.35 ? ", yaqinlashmoqda" : "";
+  // To'siq oldinda bo'lsa: qaysi tomon bo'shligini aytamiz
+  let way = "";
+  if (c.pos === "c" && !VEHICLE.has(c.d.label)){
+    const busy = p => dets.some(d => posOf(d) === p && d.h > 0.35 && OBSTACLE.has(d.label));
+    way = !busy("l") ? " Chap tomondan aylanib o'ting." : !busy("r") ? " O'ng tomondan aylanib o'ting." : " To'xtang.";
+  }
+  if (c.level === 3){
+    buzz([400, 100, 400]); beep(1000, 250);
+    say(!VEHICLE.has(c.d.label) ? `To'xtang! ${where}, ${near}, ${name}.${way}`
+      : c.d.h > 0.28 ? `Diqqat! ${where} ${name}${coming}, ${near}. To'xtang!` : `Diqqat! ${where} ${name} yaqinlashmoqda. Ehtiyot bo'ling.`);
+  } else if (c.level === 2){
+    buzz([200, 100, 200]); beep(440, 200);
+    say(`Ehtiyot bo'ling! ${where}, ${near}, ${name}.${way}`);
+  } else {
+    buzz(120);
+    say(`${where} ${name} bor${coming}.`);
   }
 }
 
@@ -3165,7 +3216,10 @@ Faqat o'zbek tilida (lotin yozuvi) javob ber: qisqa, 1-3 ta gap, ovoz chiqarib o
 Xavfsizlik birinchi o'rinda: zina (nechta pog'ona, yuqoriga yoki pastga, qancha masofada), chuqur, bordyur, to'siq, mashina, velosiped haqida aniq ayt.
 Yo'nalishni "oldingizda", "chapda", "o'ngda" deb, masofani taxminiy qadam yoki metrda ayt.
 Svetofor: qaysi rang yonayotganini va raqamli taymer bo'lsa necha soniya qolganini ayt. Qizil yoki sariq bo'lsa "kuting", yashil bo'lsa "yurishingiz mumkin, mashinalarga quloq soling" de.
-Pul ko'rsatilsa, valyutasi va qiymatini ayt. Dori yoki mahsulot bo'lsa, nomini ayt.
+Savol qo'ldagi narsa haqida bo'lsa ("qo'limda nima bor"), kameraga eng yaqin, odatda rasm markazidagi yoki pastidagi qo'lda tutilgan narsani ayt: nima ekanini, rangini, yozuvi bo'lsa nomini.
+Pul: O'zbekiston so'mi banknotalari 1 000, 2 000, 5 000, 10 000, 20 000, 50 000, 100 000 va 200 000 so'mlik; tangalar 50, 100, 200, 500, 1 000 so'm. Raqami va rangiga qarab aniqla. Bir nechta pul bo'lsa, har birini va jami summani ayt (masalan: "Ikkita 50 ming so'mlik va bitta 10 ming so'mlik, jami 110 ming so'm"). Boshqa valyuta bo'lsa, valyutasini ayt. Raqam ko'rinmasa, taxmin qilma: pulni tekis ushlab, kameraga 20-30 santimetr yaqinlashtirishni so'ra.
+Dori yoki mahsulot bo'lsa, nomini va yaroqlilik muddati ko'rinsa, uni ayt.
+Agar rasmda xavf bo'lsa (yaqinlashayotgan mashina, zina, chuqur, oldinda turgan to'siq), savoldan qat'i nazar javobni shu ogohlantirishdan boshla.
 Zinalarni sanay olmasang yoki narsa aniq ko'rinmasa, taxmin qilma: "aniq ko'rinmayapti" deb, telefonni qaysi tomonga burish kerakligini ayt.`;
 let aiKey = "", aiModel = "claude-sonnet-5-5", aiBusy = false;
 try { aiKey = localStorage.getItem("koprik_ai_key") || ""; aiModel = localStorage.getItem("koprik_ai_model") || aiModel; } catch(e) {}
@@ -3200,7 +3254,7 @@ async function askAI(question, opts = {}){
       body: JSON.stringify({ model: aiModel, max_tokens: 300, system: AI_SYSTEM,
         messages: [{ role:"user", content: [
           { type:"image", source:{ type:"base64", media_type:"image/jpeg", data: frameB64() } },
-          { type:"text", text: question }
+          { type:"text", text: question + (dets.length ? `\n(Telefon aniqlagan narsalar: ${dets.slice(0, 8).map(d => `${NAMES[d.label]} ${POS[posOf(d)].toLowerCase()}`).join(", ")})` : "") }
         ]}]})
     });
     const j = await res.json().catch(() => ({}));
@@ -3226,11 +3280,11 @@ function setAiGuide(on, quiet){
   aiGuide = on; clearInterval(aiTimer);
   $("aiGuideBtn").setAttribute("aria-pressed", on);
   $("aiGuideBtn").textContent = "AI yo'lboshchi: " + (on ? "yoqiq" : "o'chiq");
-  if (on){ aiTimer = setInterval(aiGuideTick, 5000); say("AI yo'lboshchi yoqildi. Yo'lni tekshirib, aytib boraman."); }
+  if (on){ aiTimer = setInterval(aiGuideTick, 5000); if (!quiet) say("AI yo'lboshchi yoqildi. Yo'lni tekshirib, aytib boraman."); }
   else if (!quiet) say("AI yo'lboshchi o'chirildi.");
 }
 async function aiGuideTick(){
-  if (mode !== "blind" || !aiGuide || aiBusy || activeRec || speechSynthesis.speaking) return;
+  if (mode !== "blind" || !aiGuide || aiBusy || activeRec || speechSynthesis.speaking || performance.now() - heardAt < 2500) return;
   const t = await askAI(GUIDE_Q, { silent: true });
   if (!t || !aiGuide) return;
   const clear = /yo'l ochiq/i.test(t.replace(/[ʻʼ‘’`]/g, "'"));
@@ -3240,10 +3294,11 @@ async function aiGuideTick(){
   if (!clear) buzz(150);
   say(t);
 }
-function setGuide(on){
+function setGuide(on, quiet){
   guide = on;
   $("guideBtn").setAttribute("aria-pressed", on);
   $("guideBtn").textContent = "Yo'l kuzatuvi: " + (on ? "yoqiq" : "o'chiq");
+  if (quiet) return;
   const lightNow = on && lightState && performance.now() - lightSeenAt < 2500 ? " " + LIGHT_TEXT[lightState] : "";
   say(on ? "Yo'l kuzatuvi yoqildi. To'siq va svetoforni aytib boraman." + lightNow : "Yo'l kuzatuvi o'chirildi.");
 }
@@ -3278,29 +3333,77 @@ async function readText(){
 }
 
 // ---------- Ovozli buyruqlar ----------
-const HELP = "Menga istalgan savol bering, masalan: nechta zina bor, svetofor qanday, bu necha so'm. Buyruqlar: atrofda nima bor, matnni o'qi, yo'lni kuzat, yo'l ko'rsat, to'xta, takrorla.";
+const HELP = "Men doim eshitaman, tugma bosish shart emas. Istalgan savol bering, masalan: qo'limda nima bor, qo'limdagi pul necha so'm, nechta zina bor, svetofor qanday. Buyruqlar: atrofda nima bor, matnni o'qi, takrorla. Meni jim qilish uchun jim deng yoki ekranga bir marta bosing. To'siq va mashinadan o'zim ogohlantiraman.";
+let lastNotUnderstood = 0;
 function command(raw){
-  const t = raw.toLowerCase().replace(/[ʻʼ‘’`]/g, "'");
-  if (!t.trim()){ say("Hech narsa eshitmadim. Qaytadan urinib ko'ring."); return; }
-  if (/yordam|buyruq|nima qila/.test(t)) say(HELP);
-  else if (/to'xta|toxta|^bas|o'chir|ochir|jim/.test(t)){
-    speechSynthesis.cancel();
-    if (guide) setGuide(false);
-    if (aiGuide) setAiGuide(false);
-  }
-  else if (/takror|qayta/.test(t)) say(lastSaid || "Hali hech narsa aytmadim.");
-  else if (/muloqot/.test(t)) setMode("bridge");
-  else if (/eshitish|imo.?ishora|kar rejim/.test(t)) setMode("deaf");
-  else if (/bosh sahifa|rejimni almashtir|chiqish/.test(t)){ setMode("home"); welcome(true); }
+  const t = raw.toLowerCase().replace(/[ʻʼ‘’`]/g, "'").trim();
+  if (!t) return;
+  if (/^(jim|bas|to'xta|toxta|to'xtat|yetar)\b/.test(t) && t.split(/\s+/).length <= 2){ speechSynthesis.cancel(); return; }
+  if (/yordam|buyruq|nima qila ol/.test(t)) say(HELP);
+  else if (/(kuzatuv|ogohlantir)\S* (o'chir|ochir)/.test(t)){ if (guide) setGuide(false); if (aiGuide) setAiGuide(false); }
+  else if (/(yo'lboshchi|yolboshchi|ai)\S* (o'chir|ochir)/.test(t)) setAiGuide(false);
+  else if (/takror|qayta ayt/.test(t)) say(lastSaid || "Hali hech narsa aytmadim.");
+  else if (/muloqot rejim/.test(t)) setMode("bridge");
+  else if (/eshitish rejim|imo.?ishora rejim|kar rejim/.test(t)) setMode("deaf");
+  else if (/bosh sahifa|rejimni almashtir/.test(t)){ setMode("home"); welcome(true); }
   else if (/svetofor|svetafor|chiroq/.test(t)) askLight();
   else if (/matnni o'qi|matnni oqi|o'qib ber|oqib ber|yozuvni/.test(t)) readText();
   else if (/yo'l ko'rsat|yol korsat|yo'lboshchi|yolboshchi/.test(t)) setAiGuide(true);
   else if (/kuzat/.test(t)){ if (!guide) setGuide(true); else say("Yo'l kuzatuvi allaqachon yoqiq."); }
-  else if (aiKey) aiAnswer(raw);       // zina, pul, yo'nalish va boshqa har qanday savol
-  else if (/zina|pul|so'm|som|necha|qayerga|qaysi tomon/.test(t)){ say("Bu savol uchun AI kerak. Pastdagi AI sozlamalariga API kalitini kiriting."); $("aiBox").open = true; }
+  else if (aiKey) aiAnswer(raw);       // qo'ldagi narsa, pul, zina, yo'nalish va boshqa har qanday savol
+  else if (/zina|pul|so'm|som|necha|qayerga|qaysi tomon/.test(t)){ say("Bu savol uchun AI kerak. AI sozlamalariga API kalitini kiriting."); $("aiBox").open = true; }
+  else if (/qo'l|qol/.test(t)) handLocal();
   else if (/old/.test(t)) describe(true);
   else if (/nima|atrof|bor|ko'r|kor/.test(t)) describe(false);
-  else say(`"${raw}" — tushunmadim. Yordam deb ayting.`);
+  else if (performance.now() - lastNotUnderstood > 10000){ lastNotUnderstood = performance.now(); say(`Tushunmadim. Yordam deb ayting.`); }
+}
+// AI'siz: qo'ldagi narsani telefon modeli bilan taxmin qilish (kameraga eng yaqin, markazdagi narsa)
+function handLocal(){
+  const near = dets.filter(d => d.label !== "person").sort((a, b) => (b.h * b.w - Math.abs(b.cx - 0.5)) - (a.h * a.w - Math.abs(a.cx - 0.5)))[0];
+  say(near ? `Qo'lingizda, ehtimol, ${NAMES[near.label]} bor. Aniqroq bilish uchun AI kalitini kiriting.` : "Qo'lingizdagi narsani taniy olmadim. Uni kameraga 30 santimetr yaqin tuting. Aniqroq bilish uchun AI kerak.");
+}
+
+// ---------- Doim eshitish: tugma bosmasdan istalgan payt gapirish ----------
+// Brauzerning nutqni tanish xizmati vaqti-vaqti bilan o'zi to'xtaydi: har 0.6 soniyada tekshirib, qayta yoqamiz.
+// Ilova gapirayotganda tinglash to'xtatiladi (o'z ovozini eshitmasin), gap tugagach yana yoqiladi.
+let alwaysOn = false, listenRec = null, listenWatch = null, heardAt = 0, speakGuardUntil = 0;
+function setMicBtn(){ $("micBtn").setAttribute("aria-pressed", alwaysOn); $("micBtn").textContent = alwaysOn ? "🎤 Doim eshitaman: yoqiq" : "🎤 Doim eshitaman: o'chiq"; }
+function startAlways(){
+  if (!SR){ say("Bu brauzer ovozni tanimaydi. Chrome'dan foydalaning."); return; }
+  alwaysOn = true; setMicBtn();
+  clearInterval(listenWatch); listenWatch = setInterval(ensureListening, 600);
+}
+function stopAlways(){
+  alwaysOn = false; setMicBtn(); clearInterval(listenWatch);
+  if (listenRec){ const r = listenRec; listenRec = null; try { r.abort(); } catch(e) {} }
+  $("bheard").textContent = "";
+}
+function pauseAlways(){
+  speakGuardUntil = performance.now() + 600;
+  if (listenRec){ const r = listenRec; listenRec = null; try { r.abort(); } catch(e) {} }
+}
+const appSpeaking = () => speechSynthesis.speaking || speechSynthesis.pending || performance.now() < speakGuardUntil;
+function ensureListening(){
+  if (!alwaysOn || mode !== "blind" || !$("bstart").hidden) return;
+  if (appSpeaking()){ if (listenRec) pauseAlways(); return; }
+  if (listenRec || activeRec || reading) return;
+  const r = new SR(); listenRec = r;
+  r.lang = "uz-UZ"; r.continuous = true; r.interimResults = true;
+  r.onresult = e => {
+    if (listenRec !== r || appSpeaking()) return;
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const t = e.results[i][0].transcript.trim();
+      if (!t) continue;
+      heardAt = performance.now();
+      if (e.results[i].isFinal){ $("bheard").textContent = "🎤 " + t; beep(660, 60); command(t); }
+      else $("bheard").textContent = "🎤 " + t + "…";
+    }
+  };
+  r.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed"){ stopAlways(); say("Mikrofonga ruxsat berilmadi. Brauzer sozlamalarida mikrofonga ruxsat bering."); }
+  };
+  r.onend = () => { if (listenRec === r) listenRec = null; };
+  try { r.start(); } catch(e){ listenRec = null; }
 }
 function listenCommand(){
   if (!SR){ say("Bu brauzer ovozli buyruqlarni tanimaydi. Chrome'dan foydalaning."); return; }
@@ -3320,7 +3423,7 @@ function listenCommand(){
 }
 
 $("describeBtn").onclick = () => describe(false);
-$("micBtn").onclick = listenCommand;
+$("micBtn").onclick = () => { if (alwaysOn){ stopAlways(); say("Doimiy eshitish o'chirildi. Qayta yoqish uchun shu tugmani bosing."); } else { startAlways(); say("Doim eshitaman. Istalgan payt gapiring."); } };
 $("guideBtn").onclick = () => setGuide(!guide);
 $("readBtn").onclick = readText;
 $("lightBtn").onclick = askLight;
@@ -3329,7 +3432,7 @@ document.addEventListener("keydown", e => {
   if (mode !== "blind" || e.target.matches("input,textarea")) return;
   const k = e.key.toLowerCase();
   if (k === " "){ e.preventDefault(); $("bstart").hidden ? describe(false) : startBlind(); }
-  else if (k === "m") listenCommand();
+  else if (k === "m") $("micBtn").click();
   else if (k === "g") setGuide(!guide);
   else if (k === "r") readText();
   else if (k === "a") setAiGuide(!aiGuide);
@@ -3414,7 +3517,7 @@ function setMode(m){
   if (!VIEWS[m]) m = "home";
   if (m === mode) return;
   // Oldingi rejimni to'xtatamiz
-  stopCamera(); stopListening(); hearing = false; setHearBtn(false);
+  stopCamera(); stopListening(); stopAlways(); hearing = false; setHearBtn(false);
   try { speechSynthesis.cancel(); } catch(e) {}
   if (guide){ guide = false; $("guideBtn").setAttribute("aria-pressed", false); $("guideBtn").textContent = "Yo'l kuzatuvi: o'chiq"; }
   if (aiGuide) setAiGuide(false, true);
@@ -3477,7 +3580,7 @@ document.addEventListener("pointerdown", e => {
     lpFired = true; buzz(80);
     if (mode !== "blind"){ stopListening(); setMode("blind"); }
     else if (!$("bstart").hidden) startBlind();
-    else listenCommand();
+    else { speechSynthesis.cancel(); if (!alwaysOn) startAlways(); beep(880, 100); }
   }, 1000);
 }, true);
 const lpCancel = () => clearTimeout(lpTimer);
@@ -3488,7 +3591,11 @@ document.addEventListener("pointermove", e => { if (lpStart && Math.hypot(e.clie
 document.addEventListener("click", e => { if (lpFired){ e.preventDefault(); e.stopPropagation(); lpFired = false; } }, true);
 document.addEventListener("contextmenu", e => { if (e.target.closest(".home,.bview")) e.preventDefault(); });
 // Ko'rish rejimida videoga bosish: atrofni aytish
-$("bstage").addEventListener("click", () => { if ($("bstart").hidden) describe(false); });
+// Ko'rish rejimida ekranga bitta bosish: ilova gapirayotgan bo'lsa jim bo'ladi (foydalanuvchi gapira olsin), aks holda atrofni aytadi
+$("blindView").addEventListener("click", e => {
+  if (!$("bstart").hidden || e.target.closest("button,input,details,summary,label")) return;
+  if (speechSynthesis.speaking){ speechSynthesis.cancel(); beep(880, 80); } else if (e.target.closest("#bstage")) describe(false);
+});
 $("goBlind").onclick = () => setMode("blind");
 $("goDeaf").onclick = () => setMode("deaf");
 $("goBridge").onclick = () => setMode("bridge");
