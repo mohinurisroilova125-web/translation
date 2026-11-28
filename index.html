@@ -267,6 +267,19 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
   <div class="col">
     <section class="card" id="cloudCard">
       <h2>☁ Jamoa bazasi</h2>
+      <div id="joinBox" hidden style="background:#fff6d6;border:2px solid var(--sun);border-radius:14px;padding:14px;margin-bottom:12px">
+        <b style="font-size:17px">Jamoa a'zosimisiz?</b>
+        <p class="note" style="margin:4px 0 10px">So'z qo'shish uchun jamoa kodi va ismingizni bir marta kiriting. Ilovadan faqat foydalanmoqchi bo'lsangiz, oynani yoping.</p>
+        <div class="row">
+          <input type="text" id="jCode" placeholder="Jamoa kodi" autocomplete="off" style="flex:1 1 150px">
+          <input type="text" id="jName" placeholder="Ismingiz" style="flex:1 1 150px">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="primary" id="jSave">Qo'shilish</button>
+          <button id="jClose">Men faqat foydalanaman</button>
+        </div>
+        <div class="status" id="jStatus"></div>
+      </div>
       <div class="status" id="cloudStatus" style="margin:0 0 10px"></div>
       <div id="cloudFeed" class="note" style="margin:0 0 10px"></div>
       <div class="row">
@@ -837,12 +850,38 @@ function cloudStart(){
   cloudTimer = setInterval(() => { tick++; cloudPull(tick % 8 === 0); }, 8000);
 }
 $("cUrl").value = cloud.url; $("cKey").value = cloud.key; $("cCode").value = cloud.code; $("cName").value = cloud.name;
-$("cSave").onclick = () => {
+$("cSave").onclick = async () => {
   cloud = { url: $("cUrl").value.trim(), key: $("cKey").value.trim(), code: $("cCode").value.trim(), name: $("cName").value.trim() };
   try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); } catch(e) {}
   lastCloudId = 0; cloudRows = new Map(); $("cloudStatus").textContent = "Ulanmoqda…";
-  cloudStart();
+  cloudStart(); renderJoin();
+  if (cloudCanWrite()){
+    try { await checkCode(cloud.code); }
+    catch(e){ $("cloudStatus").textContent = /kodi/i.test(e.message) ? "❌ Jamoa kodi noto'g'ri — so'z qo'sha olmaysiz. Kodni tekshiring." : "⚠ " + e.message; }
+  }
 };
+// Jamoa kodini tekshirish: bo'sh ro'yxat yuboramiz - kod noto'g'ri bo'lsa baza xato qaytaradi
+async function checkCode(code){ await rpc("add_signs", { team_code: code, rows: [] }); }
+function renderJoin(){
+  let dismissed = false; try { dismissed = localStorage.getItem("koprik_join_closed") === "1"; } catch(e) {}
+  $("joinBox").hidden = !cloudOn() || !!cloud.code || dismissed;
+}
+$("jSave").onclick = async () => {
+  const code = $("jCode").value.trim(), name = $("jName").value.trim();
+  if (!code || !name){ $("jStatus").textContent = "Kod va ismni kiriting."; return; }
+  $("jSave").disabled = true; $("jStatus").textContent = "Tekshirilmoqda…";
+  try {
+    await checkCode(code);
+    cloud.code = code; cloud.name = name;
+    try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); } catch(e) {}
+    $("cCode").value = code; $("cName").value = name;
+    renderJoin(); renderCloudStatus();
+  } catch(e){
+    $("jStatus").textContent = /kodi/i.test(e.message) ? "❌ Jamoa kodi noto'g'ri. Qaytadan tekshiring." : "Tekshirib bo'lmadi: " + e.message;
+  }
+  $("jSave").disabled = false;
+};
+$("jClose").onclick = () => { try { localStorage.setItem("koprik_join_closed", "1"); } catch(e) {} renderJoin(); };
 $("cloudRefresh").onclick = () => cloudPull(true);
 $("cloudUpload").onclick = async () => {
   if (!cloudCanWrite()){ $("cloudStatus").textContent = "Avval ulanish sozlamalarini va jamoa kodini kiriting."; $("cloudBox").open = true; return; }
@@ -1578,7 +1617,7 @@ $("homeBtn").onclick = () => setMode("home");
   }
 }
 
-rebuildLib(); renderDict(); renderCustom(); renderSentence(); renderRsl(); cloudStart();
+rebuildLib(); renderDict(); renderCustom(); renderSentence(); renderRsl(); cloudStart(); renderJoin();
 }
 </script>
 </body>
