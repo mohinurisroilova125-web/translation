@@ -236,7 +236,9 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
         </label>
         <label>Ushlab turish vaqti: <input type="range" id="holdMs" min="400" max="2000" step="100" value="900"> <span id="holdVal">0.9 s</span></label>
         <label><input type="checkbox" id="autoSpeak" checked> Har bir so'zni ovozda aytish</label>
-        <label>Harakatli ishora chegarasi: <input type="range" id="motionTh" min="0.4" max="3" step="0.1" value="1.2"> <span id="motionVal">1.2</span></label>
+        <label>Harakatli ishora chegarasi: <input type="range" id="motionTh" min="0.4" max="5" step="0.1" value="1.2"> <span id="motionVal">1.2</span></label>
+        <label><input type="checkbox" id="motionAuto" checked> Chegarani avtomatik sozlash</label>
+        <label><input type="checkbox" id="useDemo" checked> Tayyor demo ishoralarni ishlatish (22 ta)</label>
       </div>
       <div class="mdebug" id="mdebug"></div>
     </section>
@@ -300,8 +302,18 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
     <section class="card" id="rslCard">
       <h2>Rus imo-ishora tili (RSL) lug'ati</h2>
       <p class="note" style="margin-top:0">O'zbekistonda kar insonlar asosan rus imo-ishora tilidan foydalanadi. Har bir so'z uchun:
-      <b>1)</b> "Video"ni bosib, Spreadthesign'da ishorani ko'ring; <b>2)</b> "Yozib olish"ni bosing va 3 soniyadan keyin ishorani 2 soniya davomida takrorlang.
+      <b>1)</b> "Video"ni bosib, Spreadthesign'da ishorani ko'ring; <b>2)</b> ishora turini tanlang (qo'l harakatlansa — "Harakatli"); <b>3)</b> "Yozib olish"ni bosing, ekrandagi 3-2-1 dan keyin ishorani boshidan oxirigacha bir marta ko'rsating.
       Harakatli ishoralarni 3 martadan, iloji bo'lsa jamoaning turli a'zolari yozib olsin.</p>
+      <div class="rslbar" style="background:#f4f5fb;border-radius:12px;padding:10px">
+        <label style="font-size:14px">Ishora turi:
+          <select id="recKind" style="font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);padding:0 8px">
+            <option value="m">🔄 Harakatli</option><option value="s">✋ Qotgan</option><option value="auto">Avto (ilova o'zi aniqlaydi)</option>
+          </select></label>
+        <label style="font-size:14px">Davomiyligi:
+          <select id="recDur" style="font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);padding:0 8px">
+            <option value="2000">2 soniya</option><option value="3000" selected>3 soniya</option><option value="4000">4 soniya</option>
+          </select></label>
+      </div>
       <div class="rslbar">
         <input type="text" id="rslSearch" placeholder="Qidirish: so'z yoki слово">
         <span id="rslProgress"></span>
@@ -313,7 +325,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
     <section class="card">
       <h2>Tayyor ishoralar (22 ta)</h2>
       <div class="dict" id="dict"></div>
-      <p class="note">Bu demo lug'at. Rasmiy o'zbek imo-ishora tili so'zlarini pastdagi bo'limda o'zingiz o'rgatishingiz mumkin.</p>
+      <p class="note">Bu demo lug'at, haqiqiy RSL emas. Jamoa RSL so'zlarini qo'shgach, kamera ostidagi "Tayyor demo ishoralarni ishlatish" belgisini olib tashlang — aks holda ular haqiqiy so'zlarga xalaqit beradi.</p>
     </section>
 
     <section class="card">
@@ -443,6 +455,27 @@ const save = () => {
 };
 // LIB: tanishda ishlatiladigan umumiy lug'at = shu kompyuterdagi (custom) + jamoa bazasidagi (cloudRows)
 let LIB = {}, cloudRows = new Map();
+let autoTh = 1.2, calibSig = "";
+// Bir so'zning turli yozuvlari bir-biriga qanchalik o'xshashini o'lchab, tanish chegarasini o'zi tanlaydi
+function calibrate(){
+  const sig = Object.entries(LIB).map(([l, o]) => l + ":" + o.m.length).join("|");
+  if (sig === calibSig) return; calibSig = sig;
+  const ds = [];
+  for (const o of Object.values(LIB)){
+    const ms = (o.ms || o.m).slice(0, 6);
+    for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++){
+      if (ms[i][0].length !== ms[j][0].length) continue;
+      ds.push(Math.min(dtw(ms[i], ms[j]), dtw(ms[i].map(mirrorF), ms[j])));
+    }
+  }
+  if (ds.length){ ds.sort((a, b) => a - b); autoTh = Math.min(5, Math.max(0.6, ds[Math.floor((ds.length - 1) * 0.75)] * 1.6)); }
+  showTh();
+}
+function showTh(){
+  const auto = $("motionAuto").checked;
+  if (auto) $("motionTh").value = autoTh.toFixed(1);
+  $("motionVal").textContent = (+$("motionTh").value).toFixed(1) + (auto ? " (avto)" : "");
+}
 function rebuildLib(){
   LIB = {};
   const get = l => LIB[l] || (LIB[l] = { s: [], m: [], tr: {}, local: 0, cloud: 0, authors: new Set() });
@@ -452,6 +485,8 @@ function rebuildLib(){
     if (r.kind === "m") t.m.push(r.data); else t.s.push(...r.data);
     Object.assign(t.tr, r.tr || {}); t.cloud++; if (r.author) t.authors.add(r.author);
   }
+  for (const o of Object.values(LIB)) o.ms = o.m.map(prepSeq);
+  calibrate();
 }
 function mergeCustom(obj){
   fix(obj); let n = 0;
@@ -559,8 +594,18 @@ function resample(seq, T = MT){
   return out;
 }
 function fdist(a, b){ let s = 0; for (let i = 0; i < a.length; i++){ const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); }
-// Ikki qo'lli kadrlar masofasi bir qo'llilar bilan solishtiriladigan bo'lishi uchun
-const fdistN = (a, b) => fdist(a, b) * (a.length > 44 ? Math.SQRT1_2 : 1);
+// Harakatli ishoralarni solishtirish: bilak o'rni (harakat yo'li) qo'l shaklidan 3 baravar muhimroq,
+// chunki barmoqlarning mayda titrashi harakat yo'lini "bosib ketmasin". Faqat solishtirish o'zgaradi, saqlangan ma'lumot emas.
+const WRIST_W = 3;
+function fdistN(a, b){
+  let s = 0;
+  for (let i = 0; i < a.length; i++){
+    let t = a[i] - b[i];
+    if (i === 42 || i === 43 || i === 86 || i === 87) t *= WRIST_W;
+    s += t * t;
+  }
+  return Math.sqrt(s) * (a.length > 44 ? Math.SQRT1_2 : 1);
+}
 function dtw(A, B, band = 6){
   const n = A.length, m = B.length, INF = 1e9;
   let prev = new Float64Array(m + 1).fill(INF), cur = new Float64Array(m + 1);
@@ -586,23 +631,67 @@ function motionEnergy(seq){
   const dims = [];
   for (let j = 0; j < 42; j++) dims.push(j);
   if (seq[0].length > 88 && seq[0][88]) for (let j = 44; j < 86; j++) dims.push(j);
+  // Qo'l shakli o'zgarishi: avval 5 kadrlik o'rtacha bilan silliqlanadi (kamera titrashi harakat deb sanalmasin)
+  const sm = seq.map((_, i) => { const lo = Math.max(0, i - 2), hi = Math.min(n - 1, i + 2), f = {};
+    for (const j of dims){ let s = 0; for (let k = lo; k <= hi; k++) s += seq[k][j]; f[j] = s / (hi - lo + 1); } return f; });
   const mean = {};
-  for (const j of dims){ let s = 0; for (const f of seq) s += f[j]; mean[j] = s / n; }
+  for (const j of dims){ let s = 0; for (const f of sm) s += f[j]; mean[j] = s / n; }
   let range = 0;
-  for (const f of seq){ let t = 0; for (const j of dims){ const q = f[j] - mean[j]; t += q * q; } range = Math.max(range, Math.sqrt(t)); }
+  for (const f of sm){ let t = 0; for (const j of dims){ const q = f[j] - mean[j]; t += q * q; } range = Math.max(range, Math.sqrt(t)); }
   return w + 0.05 * range;
+}
+// Yozuv boshidagi va oxiridagi qo'l qimirlamay turgan qismlarni olib tashlaydi (3-4 soniyalik yozuvlar uchun muhim)
+function trimIdle(seq){
+  const n = seq.length; if (n < 8) return seq;
+  const sp = [];
+  for (let i = 1; i < n; i++){
+    let v = Math.hypot(seq[i][42] - seq[i-1][42], seq[i][43] - seq[i-1][43]);
+    if (seq[i].length > 88 && seq[i][88] && seq[i-1][88]) v += Math.hypot(seq[i][86] - seq[i-1][86], seq[i][87] - seq[i-1][87]);
+    let t = 0; for (let j = 0; j < 42; j++){ const q = seq[i][j] - seq[i-1][j]; t += q * q; }
+    sp.push(v + 0.05 * Math.sqrt(t));
+  }
+  // Kameraning titrashi: yozuvdagi eng tinch kadrlar (20-foizli) tezligi. Undan ortig'igina harakat hisoblanadi
+  const noise = sp.slice().sort((x, y) => x - y)[Math.floor((sp.length - 1) * 0.2)];
+  const cum = [0];
+  for (let i = 0; i < sp.length; i++) cum.push(cum[i] + Math.max(0, sp[i] - 1.5 * noise));
+  const tot = cum[n-1]; if (tot < 1e-6) return seq;
+  let a = cum.findIndex(x => x >= tot * 0.05), b = cum.findIndex(x => x >= tot * 0.95);
+  a = Math.max(0, a - 3); b = Math.min(n - 1, b + 3);
+  return b - a >= 7 ? seq.slice(a, b + 1) : seq;
+}
+// Kadrlar bo'yicha silliqlash (qo'shni kadrlar o'rtachasi): barmoqlarning mayda titrashini kamaytiradi
+function smooth3(seq){
+  const n = seq.length;
+  return seq.map((f, i) => {
+    const a = seq[Math.max(0, i - 1)], b = seq[Math.min(n - 1, i + 1)];
+    return f.map((v, j) => j === 88 ? v : 0.25 * a[j] + 0.5 * v + 0.25 * b[j]);
+  });
+}
+// Solishtirishga tayyorlash: silliqlash + markazlash. Odam kameraning qaysi joyida turgani muhim emas,
+// qo'l QANDAY harakatlangani muhim: bilak o'rnidan butun harakatning o'rtacha nuqtasi ayiriladi.
+// Ikki qo'lli ishorada ikkinchi qo'l ham shu nuqtaga nisbatan olinadi (qo'llar orasidagi masofa saqlanadi).
+function prepSeq(seq){
+  const sm = smooth3(seq), n = sm.length;
+  let mx = 0, my = 0;
+  for (const f of sm){ mx += f[42] / n; my += f[43] / n; }
+  return sm.map(f => {
+    const g = f.slice();
+    g[42] -= mx; g[43] -= my;
+    if (g.length > 88 && g[88]){ g[86] -= mx; g[87] -= my; }
+    return g;
+  });
 }
 const hasMotion = () => Object.values(LIB).some(o => o.m.length);
 function matchMotion(seq){
-  const A = resample(seq), Am = A.map(mirrorF), best = {};
+  const A = prepSeq(resample(seq)), Am = A.map(mirrorF), best = {};
   const A1 = A.map(f => f.slice(0, 44)), A1m = A1.map(mirrorF);     // eski bir qo'lli namunalar uchun
   for (const [label, o] of Object.entries(LIB))
-    for (const t of o.m){
+    for (const t of (o.ms || o.m)){
       const dd = t[0].length === 44 ? Math.min(dtw(A1, t), dtw(A1m, t)) : Math.min(dtw(A, t), dtw(Am, t));
       if (!(label in best) || dd < best[label]) best[label] = dd;
     }
   const r = Object.entries(best).sort((a, b) => a[1] - b[1]);
-  return r.length ? { label: r[0][0], dist: r[0][1], second: r[1] ? r[1][1] : Infinity } : null;
+  return r.length ? { label: r[0][0], dist: r[0][1], second: r[1] ? r[1][1] : Infinity, secondLabel: r[1] ? r[1][0] : "" } : null;
 }
 
 const customWord = label => (LIB[label] && LIB[label].tr[lang]) || label;
@@ -692,17 +781,17 @@ $("importBtn").onclick = () => importText($("io").value);
 $("ioFile").onchange = async e => { const f = e.target.files[0]; if (f) importText(await f.text()); e.target.value = ""; };
 
 // ---------- Yozib olish ----------
-let recording = null, pending = false;
+let recording = null, pending = false, countText = "";
 function startRecording(label, tr, statusEl, done){
   if (!landmarker || !stream){ statusEl.textContent = "Avval yuqoridagi \"Kamerani yoqish\" tugmasini bosing."; return false; }
   if (recording || pending){ statusEl.textContent = "Avvalgi yozuv tugashini kuting."; return false; }
   pending = true;
   let c = 3;
   const tick = () => {
-    if (c > 0){ statusEl.textContent = `"${label}": tayyorlaning… ${c}`; beepRec(660); c--; setTimeout(tick, 800); }
+    if (c > 0){ statusEl.textContent = `"${label}": tayyorlaning… ${c}`; countText = String(c); beepRec(660); c--; setTimeout(tick, 800); }
     else {
-      pending = false; beepRec(990);
-      recording = { label, tr, frames: [], until: performance.now() + 2000, statusEl, done };
+      pending = false; countText = ""; beepRec(990);
+      recording = { label, tr, frames: [], until: performance.now() + (+$("recDur").value || 3000), statusEl, done, kind: $("recKind").value };
       statusEl.textContent = `"${label}": yozilmoqda… ishorani hozir ko'rsating`;
     }
   };
@@ -719,15 +808,18 @@ function finishRecording(){
   const { seq, two } = buildSeq(r.frames);
   if (seq.length < 10){ msg = `"${r.label}": qo'l yetarlicha ko'rinmadi. Qaytadan urinib ko'ring.`; }
   else {
-    const isMotion = motionEnergy(seq) > E_MOT;
+    const energy = motionEnergy(seq);
+    // Tur foydalanuvchi tanlovi bo'yicha; "Avto"da harakat miqdoriga qarab
+    const isMotion = r.kind === "m" ? true : r.kind === "s" ? false : energy > E_MOT;
     const row = { label: r.label, kind: isMotion ? "m" : "s", tr: r.tr, author: cloud.name || "",
-                  data: isMotion ? resample(seq) : staticSamples(r.frames, two) };
+                  data: isMotion ? resample(trimIdle(seq)) : staticSamples(r.frames, two) };
     const kindText = (two ? "ikki qo'lli " : "bir qo'lli ") + (isMotion ? "harakatli" : "qotgan");
+    const warnStill = isMotion && energy < 0.06 ? " ⚠ Harakat deyarli sezilmadi — qo'lni kattaroq harakatlantirib qayta yozing." : "";
     if (cloudCanWrite()){
       r.statusEl.textContent = `"${r.label}" jamoa bazasiga yuborilmoqda…`;
       cloudAdd([row]).then(() => {
         const n = LIB[r.label] ? LIB[r.label].m.length : 0;
-        r.statusEl.textContent = `"${r.label}" ${kindText} ishora sifatida jamoa bazasiga saqlandi ☁✓` + (isMotion && n < 3 ? ` (${n} ta namuna — yana yozib oling)` : "");
+        r.statusEl.textContent = `"${r.label}" ${kindText} ishora sifatida jamoa bazasiga saqlandi ☁✓ (harakat miqdori ${energy.toFixed(2)})` + (isMotion && n < 3 ? ` — ${n} ta namuna, yana yozib oling.` : "") + warnStill;
       }).catch(e => {
         saveLocal(row);
         r.statusEl.textContent = `Bazaga yuborib bo'lmadi (${e.message}). "${r.label}" shu kompyuterga saqlandi — keyin "bazaga yuklash" tugmasini bosing.`;
@@ -736,7 +828,7 @@ function finishRecording(){
     }
     saveLocal(row);
     const o = custom[r.label];
-    msg = `"${r.label}" ${kindText} ishora sifatida saqlandi ✓` + (isMotion ? ` (${o.m.length} ta namuna). ` + (o.m.length < 3 ? "Yana yozib oling — 3 ta namuna yaxshiroq." : "Endi sinab ko'ring.") : " Endi sinab ko'ring.");
+    msg = `"${r.label}" ${kindText} ishora sifatida saqlandi ✓ (harakat miqdori ${energy.toFixed(2)})` + warnStill + (isMotion ? ` (${o.m.length} ta namuna). ` + (o.m.length < 3 ? "Yana yozib oling — 3 ta namuna yaxshiroq." : "Endi sinab ko'ring.") : " Endi sinab ko'ring.");
     if (saveFailed) msg += " Diqqat: brauzer xotirasi to'ldi, eksport qilib saqlab qo'ying.";
   }
   r.statusEl.textContent = msg;
@@ -806,7 +898,7 @@ async function cloudPull(full){
     const fresh = [];
     for (const r of rows || []){
       if (!validRow(r)) continue;
-      if (!cloudRows.has(r.id) && !full && lastCloudId) fresh.push(r);
+      if (!cloudRows.has(r.id) && !full && lastCloudId && r.author !== cloud.name) fresh.push(r);
       cloudRows.set(r.id, r); lastCloudId = Math.max(lastCloudId, r.id);
     }
     if (rows && rows.length === 1000) return cloudPull(false);   // keyingi sahifa
@@ -820,7 +912,8 @@ async function cloudAdd(rows){
   const out = [];
   for (let i = 0; i < rows.length; i += 40){         // katta yuklashni bo'laklab yuboramiz
     const res = await rpc("add_signs", { team_code: cloud.code, rows: rows.slice(i, i + 40) });
-    for (const r of res || []) if (validRow(r)){ cloudRows.set(r.id, r); lastCloudId = Math.max(lastCloudId, r.id); out.push(r); }
+    // O'z qo'shganlarimiz lastCloudId'ni oshirmaydi: aks holda shu paytda boshqalar qo'shgan (kichikroq id'li) qatorlar o'tkazib yuborilardi
+    for (const r of res || []) if (validRow(r)){ cloudRows.set(r.id, r); out.push(r); }
   }
   rebuildLib(); renderCustom(); renderRsl(); renderCloudStatus();
   return out;
@@ -999,7 +1092,7 @@ function draw(slots){
 }
 // Ikki qo'lni kadrdan kadrga kuzatish: har bir qo'l oldingi kadrdagi o'z bilagiga eng yaqin joyda bo'ladi
 let tracks = [null, null], trackSeen = [0, 0], lastHandAt = 0, mbuf = [], lastMotionEval = 0, motionCooldown = 0, showUntil = 0;
-let guess = { label: null, n: 0 }, lastTwo = { label: null, t: 0 };
+let seg = null, noiseEst = 0.02, lastTwo = { label: null, t: 0 };
 function assignTracks(hands, now){
   for (let k = 0; k < 2; k++) if (tracks[k] && now - trackSeen[k] > 500) tracks[k] = null;
   const out = [null, null], c = (h, t) => t ? d(h.lm[0], t) : 0.25;
@@ -1021,7 +1114,11 @@ function assignTracks(hands, now){
   return out;
 }
 const framesOf = arr => arr.map(x => ({ h: x.h }));
-$("motionTh").oninput = e => $("motionVal").textContent = (+e.target.value).toFixed(1);
+$("motionTh").oninput = () => { $("motionAuto").checked = false; showTh(); };
+$("motionAuto").onchange = showTh;
+// Demo ishoralar haqiqiy RSL emas: jamoa o'z so'zlarini qo'shgach, ularni o'chirib qo'yish mumkin (tanlov eslab qolinadi)
+try { if (localStorage.getItem("koprik_demo") === "0") $("useDemo").checked = false; } catch(e) {}
+$("useDemo").onchange = () => { try { localStorage.setItem("koprik_demo", $("useDemo").checked ? "1" : "0"); } catch(e) {} };
 function commitWord(item){
   words.push(item); renderSentence();
   if ($("autoSpeak").checked) speak(wordText(item));
@@ -1041,43 +1138,50 @@ function loop(){
     const present = slots.filter(Boolean);
     const lm = present.length ? present[0].lm : null;
     let item = null, source = "Qo'l topilmadi", ruleId = null;
-    if (present.length){ lastHandAt = now; mbuf.push({ t: now, h: slots.map(h => h ? h.lm : null) }); }
-    else if (now - lastHandAt > 500){ mbuf = []; guess = { label: null, n: 0 }; }
-    mbuf = mbuf.filter(x => now - x.t < 2200);
+    if (present.length){
+      // Qo'l kadrdan chiqib, qayta paydo bo'ldi: "sakrash"ni harakat deb hisoblamaslik uchun yangidan boshlaymiz
+      if (now - lastHandAt > 300){ mbuf = []; seg = null; }
+      lastHandAt = now; mbuf.push({ t: now, h: slots.map(h => h ? h.lm : null) });
+    }
+    mbuf = mbuf.filter(x => now - x.t < 4300);
     if (recording){
       recording.frames.push({ h: slots.map(h => h ? h.lm : null), hd: slots.map(h => h ? h.handed : null) });
       if (now > recording.until) finishRecording();
     }
-    // Qo'l qimirlayaptimi? Qimirlayotgan paytda qotgan ishoralar gapga qo'shilmaydi
-    const recent = buildSeq(framesOf(mbuf.filter(x => now - x.t < 700))).seq;
-    const moving = recent.length > 5 && motionEnergy(recent) > E_MOT * 0.5;
-    if (lm && !recording && hasMotion() && now > motionCooldown && now - lastMotionEval > 300 && mbuf.length > 10){
-      const win = buildSeq(framesOf(mbuf.filter(x => now - x.t < 1500))).seq;
-      if (motionEnergy(win) > E_MOT){
-        lastMotionEval = now;
-        let best = null;
-        for (const ms of [1000, 1500, 2100]){
-          const seq = buildSeq(framesOf(mbuf.filter(x => now - x.t < ms))).seq;
-          if (seq.length < 8) continue;
-          const r = matchMotion(seq);
-          if (r && (!best || r.dist < best.dist)) best = r;
-        }
-        const th = +$("motionTh").value;
-        if (best){
-          $("mdebug").textContent = `Eng yaqin harakatli ishora: ${best.label} — masofa ${best.dist.toFixed(2)} (chegara ${th.toFixed(1)})`;
-          // Ikki marta ketma-ket (300 ms oralig'ida) bir xil so'z chiqsa qabul qilamiz: ishora boshlanishidagi xato tanishni oldini oladi
-          const ok = best.dist < th && best.dist < 0.85 * best.second;
-          if (ok && guess.label === best.label) guess.n++; else guess = { label: ok ? best.label : null, n: ok ? 1 : 0 };
-          if (guess.n >= 2){
-            guess = { label: null, n: 0 };
-            const it = { t:"custom", label: best.label };
-            commitWord(it); mbuf = []; motionCooldown = now + 1500; showUntil = now + 1200;
-            $("now").textContent = wordText(it); $("src").textContent = "Harakatli ishora ✓";
-            const bd = document.querySelector(".badge"); bd.classList.remove("flash"); void bd.offsetWidth; bd.classList.add("flash");
+    // ---- Harakatli ishoralar: ishora boshlanishi va tugashini aniqlab, butun harakatni BIR MARTA taniymiz ----
+    // Oxirgi ~0.33 s dagi harakat miqdori; kameraning odatiy titrashi (noiseEst) avtomatik o'rganiladi
+    const short = buildSeq(framesOf(mbuf.filter(x => now - x.t < 330))).seq;
+    const e = short.length > 4 ? motionEnergy(short) : 0;
+    // Titrash darajasi faqat qo'l tinch turganda o'rganiladi; sezish chegarasi 0.05–0.10 oralig'ida qoladi
+    const eOn = Math.min(0.1, Math.max(0.05, noiseEst * 2.5)), eOff = eOn * 0.7;
+    if (e && !seg && e < eOn) noiseEst = e < noiseEst ? noiseEst * 0.9 + e * 0.1 : noiseEst * 0.98 + e * 0.02;
+    if (lm && !recording && e > eOn){ if (!seg) seg = { start: now - 250, lastMove: now }; }
+    if (seg && e > eOff) seg.lastMove = now;
+    if (seg && !recording){
+      const ended = now - seg.lastMove > 350, tooLong = now - seg.start > 4200;
+      if (ended || tooLong){
+        const frames = mbuf.filter(x => x.t >= seg.start && x.t <= (ended ? seg.lastMove + 150 : now));
+        seg = tooLong && !ended ? { start: now, lastMove: now } : null;
+        if (hasMotion() && frames.length >= 8 && now > motionCooldown){
+          const sq = trimIdle(buildSeq(framesOf(frames)).seq);
+          if (sq.length >= 8 && motionEnergy(sq) > E_MOT){
+            const best = matchMotion(sq), th = +$("motionTh").value;
+            if (best){
+              const ok = best.dist < th && best.dist < 0.9 * best.second;
+              $("mdebug").textContent = `Oxirgi harakat: eng yaqini "${best.label}" — masofa ${best.dist.toFixed(2)} (chegara ${th.toFixed(1)})` + (ok ? " ✓" : best.dist >= th ? " — chegaradan katta, qabul qilinmadi" : ` — "${best.secondLabel}" ga ham juda o'xshash (${best.second.toFixed(2)}), qabul qilinmadi`);
+              if (ok){
+                const it = { t:"custom", label: best.label };
+                commitWord(it); motionCooldown = now + 300; showUntil = now + 1000;
+                $("now").textContent = wordText(it); $("src").textContent = "Harakatli ishora ✓";
+                const bd = document.querySelector(".badge"); bd.classList.remove("flash"); void bd.offsetWidth; bd.classList.add("flash");
+              }
+            }
           }
         }
       }
     }
+    // Qo'l harakatlanayotgan paytda qotgan ishoralar gapga qo'shilmaydi
+    const moving = !!seg;
     if (present.length === 2){
       // Ikki qo'l ko'rinib turibdi: avval ikki qo'lli qotgan ishoralar orasidan qidiramiz
       const [a, b] = present[0].lm[0].x <= present[1].lm[0].x ? [present[0].lm, present[1].lm] : [present[1].lm, present[0].lm];
@@ -1092,7 +1196,7 @@ function loop(){
       const c = knn(vec);
       if (c){ item = { t:"custom", label:c }; source = "O'rgatilgan ishora"; }
       else {
-        ruleId = ruleClassify(lm);
+        ruleId = $("useDemo").checked ? ruleClassify(lm) : null;
         if (ruleId && SIGN[ruleId]){ item = { t:"sign", id:ruleId }; source = lang === "uz" ? "Tayyor ishora" : "Tayyor ishora · " + SIGN[ruleId].w.uz; }
         else source = "Ishora aniqlanmadi";
       }
@@ -1107,7 +1211,8 @@ function loop(){
 
 function update(item, source, moving){
   const now = performance.now(), hold = +$("holdMs").value;
-  $("now").textContent = item ? wordText(item) : "—"; $("src").textContent = recording ? "Yozilmoqda…" : source;
+  $("now").textContent = countText ? countText + "…" : recording ? "● Yozilmoqda" : item ? wordText(item) : "—";
+  $("src").textContent = countText ? "Tayyorlaning, ishorani boshlashga tayyor turing" : recording ? "Ishorani hozir ko'rsating" : source;
   if (!item || recording || pending || moving){ candKey = null; if (!item || recording) locked = null; $("ring").style.setProperty("--p", 0); return; }
   const key = item.t + ":" + (item.id || item.label);
   if (key === locked){ $("ring").style.setProperty("--p", 100); return; }
