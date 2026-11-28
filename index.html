@@ -122,10 +122,21 @@ button.listening{background:var(--red)!important;color:#fff!important}
 .rsl{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:460px;overflow:auto}
 .rsl li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
 .rsl li.done{background:#effaf1;border-color:#a8dfb3}
-.rsl b{display:block}.rsl small{color:var(--muted);font-size:13px}
+.rsl b{display:inline}.rsl small{color:var(--muted);font-size:13px}
 .rsl a,.rsl button{min-height:40px;padding:0 12px;border-radius:10px;font-size:14px;display:inline-flex;align-items:center;text-decoration:none;font-weight:500}
 .rsl a{background:#eceefa;color:var(--ink)}
 .rsl button.recording{background:var(--red);color:#fff}
+.book{position:relative;background:#eef0f7;border-radius:12px;overflow:auto;max-height:70vh}
+.book canvas{display:block;width:100%;height:auto}
+.booknav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.booknav b{flex:1 1 160px;font-size:17px}
+.rsl small.th{display:inline-block;background:#eceefa;border-radius:6px;padding:0 6px;margin-left:4px}
+.rsl .bk{background:#fff6d6;color:var(--ink)}
+.imgprev{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:10px 0}
+.imgprev figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0d0f1f}
+.imgprev canvas{display:block;width:100%;height:auto}
+.imgprev figcaption{font-size:12px;padding:4px 6px;background:#fff;color:var(--muted)}
+.imgprev figcaption.ok{color:#18794e}.imgprev figcaption.bad{color:#b42323}
 .mdebug{font-size:13px;color:var(--muted);margin-top:6px;min-height:20px}
 .flash{animation:fl .6s}@keyframes fl{from{background:#fff1b8}to{background:rgba(255,255,255,.95)}}
 @media(prefers-reduced-motion:reduce){.flash{animation:none}}
@@ -243,6 +254,26 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <div class="mdebug" id="mdebug"></div>
     </section>
 
+    <section class="card" id="bookCard">
+      <h2>📖 Kitob: "O'zbekiston karlarining imo-ishora nutqi"</h2>
+      <div id="bookEmpty">
+        <p class="note" style="margin-top:0">Lug'atdagi so'zning ishorasini kitobdan ko'rish uchun PDF faylni bir marta tanlang. Kitob <b>faqat shu brauzerda</b> saqlanadi va internetga yuklanmaydi.</p>
+        <input type="file" id="bookFile" accept="application/pdf,.pdf">
+      </div>
+      <div id="bookView" hidden>
+        <div class="booknav">
+          <b id="bookWord">—</b>
+          <button id="bookPrev" aria-label="Oldingi sahifa">◀</button>
+          <span id="bookPage" style="min-width:80px;text-align:center"></span>
+          <button id="bookNext" aria-label="Keyingi sahifa">▶</button>
+          <button class="primary" id="bookRec">● Shu so'zni yozib olish</button>
+        </div>
+        <div class="book" id="bookBox" style="margin-top:10px"><canvas id="bookCanvas"></canvas></div>
+        <p class="note">Rasmga va "qanday bajariladi" tavsifiga qarab ishorani o'rganing, keyin yozib oling. <button id="bookChange" style="min-height:30px;font-size:13px">Boshqa PDF tanlash</button></p>
+      </div>
+      <div class="status" id="bookStatus"></div>
+    </section>
+
     <section class="card">
       <h2>Gap</h2>
       <div class="sentence" id="sentence" dir="auto" aria-live="polite"></div>
@@ -300,10 +331,10 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
     </section>
 
     <section class="card" id="rslCard">
-      <h2>Rus imo-ishora tili (RSL) lug'ati</h2>
-      <p class="note" style="margin-top:0">O'zbekistonda kar insonlar asosan rus imo-ishora tilidan foydalanadi. Har bir so'z uchun:
-      <b>1)</b> "Video"ni bosib, Spreadthesign'da ishorani ko'ring; <b>2)</b> ishora turini tanlang (qo'l harakatlansa — "Harakatli"); <b>3)</b> "Yozib olish"ni bosing, ekrandagi 3-2-1 dan keyin ishorani boshidan oxirigacha bir marta ko'rsating.
-      Harakatli ishoralarni 3 martadan, iloji bo'lsa jamoaning turli a'zolari yozib olsin.</p>
+      <h2>📚 Lug'at</h2>
+      <p class="note" style="margin-top:0">Manba: "O'zbekiston karlarining imo-ishora nutqi" lug'ati (22 mavzu) + rus imo-ishora tili so'zlari. Har bir so'z uchun:
+      <b>1)</b> "📖" — kitobdagi rasm va tavsifni ko'ring (yoki "▶" — Spreadthesign videosi); <b>2)</b> ishora turini tanlang (qo'l harakatlansa — "Harakatli"); <b>3)</b> "● Yozib olish", ekrandagi 3-2-1 dan keyin ishorani boshidan oxirigacha bir marta ko'rsating.
+      Harakatli ishoralarni 2–3 marta, iloji bo'lsa turli odamlar yozib olsin.</p>
       <div class="rslbar" style="background:#f4f5fb;border-radius:12px;padding:10px">
         <label style="font-size:14px">Ishora turi:
           <select id="recKind" style="font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);padding:0 8px">
@@ -315,11 +346,30 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
           </select></label>
       </div>
       <div class="rslbar">
-        <input type="text" id="rslSearch" placeholder="Qidirish: so'z yoki слово">
+        <select id="rslTheme" style="flex:1 1 200px;font:inherit;font-size:15px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 8px"></select>
+      </div>
+      <div class="rslbar">
+        <input type="text" id="rslSearch" placeholder="Qidirish: so'z, слово yoki word">
         <span id="rslProgress"></span>
       </div>
       <div class="status" id="rslStatus" style="margin:0 0 8px"></div>
       <ul class="rsl" id="rslList"></ul>
+    </section>
+
+    <section class="card" id="imgCard">
+      <h2>🖼 Rasmdan qotgan ishora qo'shish</h2>
+      <p class="note" style="margin-top:0">Qo'l qimirlamaydigan ishoralar uchun. Rasmda qo'l(lar) aniq va to'liq ko'rinsin. Ikki qo'l topilsa — ikki qo'lli ishora sifatida saqlanadi.
+      Bir so'z uchun 2–3 xil rasm (har xil odam, burchak) yaxshiroq ishlaydi. Harakatli so'zlarni kamera orqali qo'shing.</p>
+      <label class="f" for="imgWord">So'z</label>
+      <div class="row">
+        <select id="imgWord" style="flex:1 1 200px;font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 10px"></select>
+        <input type="text" id="imgOther" placeholder="Yangi so'z nomi" style="flex:1 1 160px" hidden>
+      </div>
+      <label class="f" for="imgFiles" style="margin-top:10px">Rasmlar (bir nechtasini birdan tanlash mumkin)</label>
+      <input type="file" id="imgFiles" accept="image/*" multiple>
+      <div class="imgprev" id="imgPrev"></div>
+      <div class="row"><button class="primary" id="imgAdd" disabled>Qo'shish</button><button id="imgClear">Tozalash</button></div>
+      <div class="status" id="imgStatus"></div>
     </section>
 
     <section class="card">
@@ -604,7 +654,10 @@ function fdistN(a, b){
     if (i === 42 || i === 43 || i === 86 || i === 87) t *= WRIST_W;
     s += t * t;
   }
-  return Math.sqrt(s) * (a.length > 44 ? Math.SQRT1_2 : 1);
+  // Ikki qo'l bor bo'lsa, masofa ikki qo'l bo'yicha yig'iladi: bir qo'llilar bilan teng solishtirish uchun kamaytiramiz.
+  // (Formati yangi, lekin bitta qo'lli namunada ikkinchi qo'l qismi nol — u holda kamaytirilmaydi.)
+  const two = a.length > 88 && (a[88] || b[88]);
+  return Math.sqrt(s) * (two ? Math.SQRT1_2 : 1);
 }
 function dtw(A, B, band = 6){
   const n = A.length, m = B.length, INF = 1e9;
@@ -1013,29 +1066,1472 @@ const RSL = [
   ["Nima?","что","what"],["Kim?","кто","who"],["Qancha?","сколько","how much"],["Bugun","сегодня","today"],
   ["Ertaga","завтра","tomorrow"],["Tushunaman","понимать","understand"],["Sevaman","любить","love"],["Ism","имя","name"],
 ];
-const stsUrl = ru => "https://www.spreadthesign.com/ru.ru/search/?q=" + encodeURIComponent(ru) + "&cls=2";
-let rslRec = -1;
-function renderRsl(){
-  const q = ($("rslSearch").value || "").trim().toLowerCase();
-  let done = 0;
-  const html = RSL.map(([uz, ru, en], i) => {
-    const o = LIB[uz], n = o ? o.s.length + o.m.length : 0;
-    if (n) done++;
-    if (q && !(uz + " " + ru + " " + en).toLowerCase().includes(q)) return "";
-    const st = !o || !n ? "hali o'rgatilmagan" : (o.m.length ? `✓ ${o.m.length} harakatli namuna` : "✓ qotgan ishora");
-    return `<li class="${n ? "done" : ""}"><div><b>${uz}</b><small>${ru} · ${st}</small></div>` +
-      `<a href="${stsUrl(ru)}" target="_blank" rel="noopener">▶ Video</a>` +
-      `<button data-i="${i}" class="${rslRec === i ? "recording" : ""}">${rslRec === i ? "Yozilmoqda…" : "● Yozib olish"}</button></li>`;
-  }).join("");
-  $("rslList").innerHTML = html || `<li><small>Hech narsa topilmadi</small></li>`;
-  $("rslProgress").textContent = `${done} / ${RSL.length} ta so'z o'rgatilgan`;
+const THEMES = ["Odatda ishlatiladigan so'zlar", "Oila, oilaviy munosabatlar", "Uy, ro'zg'or buyumlari", "Oziq-ovqat, idish-tovoq", "Kiyim-kechak, oyoq kiyim", "Vaqt", "Tabiat", "Maktab, ma'lumot", "Shahar, transport", "Sport, dam olish", "Kasb-hunar, mehnat", "Tibbiyot", "O'simliklar olami", "Hayvonot olami", "Inson", "Aqliy faoliyat", "Huquq, qonun", "Mamlakatlar, shaharlar", "Davlat", "Armiya", "San'at", "Qishloq xo'jaligi"];
+// [o'zbekcha, ruscha, inglizcha, kitob sahifasi, mavzu]
+const DICT = [
+["Tashakkur, minnatdorchilik (minnatdor, minnatdor bo'lmoq, rahmat)", "Благодарность (благодарный, благодарить, спасибо)", "Gratitude (grateful, to thank, thanks)", 12, 0],
+["Sizning (sening, uning, ularning)", "Ваш (твой, его, её, их)", "Your (your, his, her, its, their)", 12, 0],
+["Birdan, to'satdan (vo-qea, tasodif)", "Вдруг (случай, случайность)", "Suddenly (case, incident)", 12, 0],
+["To'g'ri (haq, rost)", "Верно (правильно, правильный)", "Right (correctly, correct)", 13, 0],
+["Birgalikda (birga)", "Вместе", "Together", 13, 0],
+["Bexosdan (kutilma-ganda)", "Внезапно (неожиданно)", "Suddenly (unexpectedly)", 14, 0],
+["Atigi, faqat (hammasi)", "Всего (вообще)", "Only, totally (generally)", 14, 0],
+["Siz (sizlar)", "Вы", "You", 15, 0],
+["Qayerda", "Где", "Where", 15, 0],
+["-gacha, -guncha", "До", "Up to, to, down to, as far as", 16, 0],
+["Xayr", "До свидания", "Good-bye", 16, 0],
+["Agar (ehtimol, bo'lsa ham, garchi)", "Если (наверное, хотя)", "If  (probably, though)", 16, 0],
+["Yana", "Ещё", "Some more", 16, 0],
+["Nimaga (nima uchun)", "Зачем", "Why, for what reason", 17, 0],
+["Assalomu alaykum", "Здравствуй (те)", "How do you do,   Hello, Hi", 17, 0],
+["Bor (ega bo'lmoq)", "Иметь (есть)", "", 17, 0],
+["Yoki (ikki holdan birini tanlab olish zaruriyati)", "Или (альтернатива)", "Or (alternative)", 18, 0],
+["Har (har bir)", "Каждый", "Every, each", 18, 0],
+["Qanday, qanaqa", "Какой", "What (a), how", 19, 0],
+["Tamom (oxir, nihoya)", "Конец", "End (to end)", 19, 0],
+["Qaysi (bu, chunki)", "Который (это, потому что)", "Which (because)", 19, 0],
+["Kim", "Кто", "Who", 20, 0],
+["Qayerga", "Куда", "Where", 20, 0],
+["Ortiqcha", "Лишний", "Extra, additional", 20, 0],
+["O'rtasida, oraliqda", "Между", "Between", 21, 0],
+["Ko'p", "Много", "Many, much, a lot of", 21, 0],
+["Biz", "Мы", "We", 21, 0],
+["Mening", "Мой", "My", 22, 0],
+["Mumkin (ehtimol)", "Можно (возможно)", "May, can (possibly, probably)", 22, 0],
+["Uchrashmoq (uchrashuv, qarshisiga, kutib olmoq)", "Встречать (встреча, навстречу)", "", 22, 0],
+["Kerak (zarur, kerakli)", "Надо (необходимо, нужно, нужный)", "It is necessary (one should + inf, one ought + inf)", 23, 0],
+["Kerak emas", "Не надо", "It is not necessary (one should not + inf,", 23, 0],
+["Teskari", "Наоборот", "The wrong way round, on the contrary", 23, 0],
+["Behuda, foydasiz", "Напрасно", "Vainly, uselessly", 24, 0],
+["Masalan", "Например", "For example, for instance", 24, 0],
+["Haqiqiy (asl nusxa)", "Настоящий (действительный, подлинный)", "Genuine (present, real, valid, original)", 24, 0],
+["Boshlamoq (tashabbus, boshlanishi, dast-labki)", "Начать(ся) (начинание, начало, начальный)", "", 25, 0],
+["Imkon yo'q", "Невозможно (невозможный)", "Impossibly (impossible)", 25, 0],
+["Bir nechta", "Несколько", "Several, a few", 26, 0],
+["Yaramaydi, mumkin emas", "Нельзя", "It is not allowed (permitted), may not, can not", 26, 0],
+["Yo'q", "Нет", "No, not", 26, 0],
+["Hech vaqt, aslo", "Никогда", "Never", 27, 0],
+["Hech kirn", "Никто", "Nobody, not anybody", 27, 0],
+["Hech narsa", "Ничего", "Nothing, not anything", 27, 0],
+["Odatdagi (oddiy)", "Обычный (обыкновенный)", "Usual (ordinary)", 28, 0],
+["Vazifa, majburiyat (majburiy, majbur, albatta, muqarra)", "Обязанность (обязательно, обязанный, неприменно, неизбежно)", "Obligation (it is necessary, obliged, it is", 28, 0],
+["U (ular)", "Он (она, они, оно)", "", 28, 0],
+["Qayerdan (ko’rinib qolmoq, paydo bo’lmoq)", "Откуда (появиться, возникнуть)", "From where, whence (to appear, to arise)", 29, 0],
+["Juda (haddan tashqari)", "Очень (слишком)", "Very much, it is a pity (too)", 29, 0],
+["Marhamat (iltimos, iltimos qilmoq)", "Пожалуйста (просьба, прошу, просить)", "Please   (request, I ask, to ask)", 30, 0],
+["Nima uchun, nimaga", "Почему", "Why", 30, 0],
+["Sabab", "Причина", "Reason", 30, 0],
+["Ayrim-ayrim, dona-dona, alohida", "Раздельно", "Separately", 31, 0],
+["Har xil (turli-tuman)", "Разные (разный)", "Different (not the same)", 31, 0],
+["Yonma-yon (yonida, qo'shni)", "Рядом (возле,", "", 32, 0],
+["Eng (birinchi)", "Самый (первый)", "The most, the very (first)", 32, 0],
+["O'ziniki (xususiy)", "Свой (собственный)", "One's own", 32, 0],
+["O'zini (o'ziga, olijanob, ziyoli)", "Себя (себе, благородство, благород ный, интеллигентный)", "Oneselt, itself (to oneself, nobleness, nob le,", 33, 0],
+["O'rtasi (o'rta)", "Середина (средний)", "Middle (average, secondary education)", 33, 0],
+["Yangilik (yangi)", "Новость (новый, новшество)", "News (new, innovation)", 34, 0],
+["Maxsus (ixtisos, hunar)", "Специальный (специальность)", "Special (speciality)", 34, 0],
+["Ham (bir xil, teng)", "Тоже (одинаковый)", "Also, too (the same, identical)", 34, 0],
+["Faqat, nuqul", "Только", "Only, solely, no one", 35, 0],
+["Sen", "Ты", "You", 35, 0],
+["Yetar", "Хватит (достаточно)", "That will do (enough, sufficiently)", 35, 0],
+["Yetarli emas (yetishmaslik, kam chiqish)", "He хватит (не достаточно, недостаток, недочет)", "Will not be sufficient (not enough, lack, defect,", 36, 0],
+["Xohlamoq (istamoq, istak)", "Хотеть (желать, желание)", "", 36, 0],
+["Xohlamaslik (istamaslik)", "Не хотеть (не желать)", "Not to want (not to wish)", 36, 0],
+["Kimning", "Чей", "Whose", 37, 0],
+["Nima", "Что", "What, that", 37, 0],
+["Rioya qilmoq (bajarmoq)", "Соблюдать (выполнять)", "To observe (to carry out)", 37, 0],
+["Qachon", "Когда", "When", 38, 0],
+["Boshqa (boshqacha)", "Другой (иной)", "Another, other", 38, 0],
+["Natija, jami, yakun", "Результат (итог)", "Result", 38, 0],
+["Farq, tafovut", "Разница (различие)", "Difference (distinction)", 39, 0],
+["Siz", "Бeз", "Without, not having, not with", 40, 0],
+["Xursandlik (shodlik, sevinch, quvonch)", "Радость", "Gladness, joy", 40, 0],
+["O'lim (vafot etish, o'lik)", "Смерть (умереть, мертвый)", "Death (to die, dead)", 40, 0],
+["Kulgi (kulish)", "Смех", "Laugh", 41, 0],
+["Shoshmoq (shoshilmoq)", "Спешить (торопиться)", "To hurry (hasten)", 41, 0],
+["Osoyishtalik, jimjitlik", "Покой (спокойствие)", "Rest, peace (calm)", 41, 0],
+["Avlod", "Поколение", "Generation", 42, 0],
+["Buvi", "Бабушка", "Grandmother", 44, 1],
+["Egizaklar", "Близнецы", "Twins", 44, 1],
+["Nikon (uylanish, erga tegish, er-xot-inlik.)", "Брак (замужество, супружество, женитьба)", "Marriage,  matrimony", 44, 1],
+["Katta", "Взрослый (высокий)", "Grown-up,  adult (tall)", 45, 1],
+["Tarbiyalamoq (davolamoq, tuzatmoq, to'g'rilamoq)", "Воспитывать (лечить, чинить, исправлять)", "", 45, 1],
+["Mehmon (tashrif)", "Гость (визит)", "Visitor, guest (visit)", 46, 1],
+["Sayr qilmoq", "Гулять", "", 46, 1],
+["Sovg'a qilmoq (sovg'a, topshirmoq, bermoq)", "Дарить (подарок, вручать)", "", 46, 1],
+["Nasihat qilmoq (ta'sir etish)", "Внушать (влиять)", "", 46, 1],
+["Yosh", "Возраст (лет)", "Age", 47, 1],
+["Qizbola", "Девочка", "Girl", 47, 1],
+["Buva, bobo", "Дед (дедушка)", "Grandpa (grandfather)", 47, 1],
+["Bolalar", "Дети (ребята)", "Children", 48, 1],
+["Aziz (qimmatli, qimmat)", "Дорогой (дорого)", "Dear, expensive (expensively)", 48, 1],
+["Qiz", "Дочь", "Daughter", 48, 1],
+["Amaki, tog'a", "Дядя", "Uncle", 48, 1],
+["Xotin, rafiqa", "Жена", "Wife", 49, 1],
+["Ayol", "Женщина ,", "Woman", 49, 1],
+["Hayot (yashamoq)", "Жизнь (жить)", "Life (to live)", 49, 1],
+["Tanishmoq (tanishish)", "Знакомиться (знакомство)", "", 50, 1],
+["O'ynamoq", "Играть", "", 50, 1],
+["Bormoq (yurmoq, ketmoq)", "Идти (ходить)", "Togo", 50, 1],
+["Tug'ilgan kun", "Именинник (именины)", "Birthday man (name day)", 51, 1],
+["Ism, ot, nom", "Имя", "Name", 51, 1],
+["Baqirmoq", "Кричать", "", 51, 1],
+["Yotmoq", "Лежать", "", 51, 1],
+["Sevmoq, yaxshi ko'rmoq (sevgi, sevgilim)", "Любить (любовь, любимый)", "", 52, 1],
+["Kichkina (kichik)", "Маленький (младший)", "Small, little (younger, junnior)", 52, 1],
+["O'g'ilbola", "Мальчик", "Boy", 53, 1],
+["Oyi (ona)", "Мама (мать)", "Mummy (mother)", 53, 1],
+["Chaqaloq (bola)", "Младенец (ребенок)", "Baby (child)", 53, 1],
+["Yoshlik (yosh, yashil)", "Молодость (молодой, зеленый)", "Youth (young, green)", 53, 1],
+["Er (turmush o'rtog'i)", "Муж", "Husband", 54, 1],
+["Erkak", "Мужчина", "Man", 54, 1],
+["Baxtsizlik (fojia, musibat)", "Несчастье (трагедия, беда)", "Misfortune, disaster (tragedy, trouble)", 54, 1],
+["Munosabatlar (muloqot)", "Отношения (общение)", "Attitude, relation, terms (contact)", 55, 1],
+["Sho'x (bezori, sho'xbola)", "Озорник (хулиган, шалун)", "Mischievous child (hooligan, rascal)", 55, 1],
+["Dam olish", "Отдыхать", "", 55, 1],
+["Ota (dada)", "Отец (папа)", "Father (papa)", 56, 1],
+["Otaning ismi", "Отчество", "Patronymic", 56, 1],
+["Nafaqa", "Пенсия", "Pension", 56, 1],
+["Jiyan", "Племянник", "Nephew", 57, 1],
+["Yomon", "Плохо (плохой)", "Poorly (bad)", 57, 1],
+["Ruxsat etmoq (ruxsat ber -moq, ozodlik, ozod)", "Разрешить (позволить, свобода, свободный)", "", 57, 1],
+["Tabriklamoq", "Поздравлять", "", 58, 1],
+["Yordam bermoq", "Помогать", "", 58, 1],
+["Tartib (xulq, tartib bilan)", "Порядок (поведение, аккуратно)", "Order (behavior, accurately)", 58, 1],
+["So'zgakiradigan, itoatgo'y, bo'ysunadigan", "Послушный", "Obedient", 59, 1],
+["Bayram", "Праздник", "Holiday", 59, 1],
+["Ajralish, qo'ydi-chiqdi", "Развод", "Divorce", 59, 1],
+["O'z, tug'ishgan (qarindoshlar, qarindosh, urug')", "Родной (родня, родственник)", "Native, own (relatives, relative)", 60, 1],
+["Tug'ilmoq", "Родиться", "", 60, 1],
+["Koyimoq (tanbeh bermoq)", "Ругать", "", 60, 1],
+["Oila", "Семья", "Family", 61, 1],
+["To'y", "Свадьба", "Wedding", 61, 1],
+["Opa, singil", "Сестра", "Sister", 62, 1],
+["O'tirmoq", "Сидеть", "", 62, 1],
+["Rozilik, rozi", "Согласие", "Consent, agreement", 62, 1],
+["Uxlamoq", "Спать", "", 63, 1],
+["Urushmoq", "Ссориться", "", 63, 1],
+["Qari, eski", "Старый", "Old", 63, 1],
+["Turish", "Стоять", "", 64, 1],
+["Baxt", "Счастье", "Happiness", 64, 1],
+["O'g'il (o'g'lim)", "Сын", "Son", 64, 1],
+["Hurmatlamoq (uchun)", "Уважать (для)", "", 65, 1],
+["Qaysar, o'jar", "Упрямый", "Obstinate, stubborn", 65, 1],
+["Boqmoq, qaramoq, parvarish qilmoq", "Ухаживать", "To look after, to nurse", 65, 1],
+["Familiya", "Фамилия", "Surname", 66, 1],
+["Yaxshi (ma'qul)", "Хороший", "Good, nice", 66, 1],
+["Odam, kishi, inson", "Человек", "Person, man", 67, 1],
+["Birovniki, begona", "Чужой", "Another's, strange, alien", 67, 1],
+["Xola, am ma", "Тётя", "Aunt", 67, 1],
+["Beva, bo'ydoq", "Вдова, вдовец, холостяк, незамужняя", "Widow, widower, bachelor, unmarried", 67, 1],
+["Rahm qilmoq, achinmoq", "Жалеть (жалость)", "", 68, 1],
+["Ko'ngilsiz voqea (ko'ngilsizlik, beboshlik)", "Неприятность (расстройство, переживание)", "Trouble (upsetting, feeling)", 68, 1],
+["Yo'qotish", "Потерять", "", 68, 1],
+["Yoqimli (xushbo'y, dilkash)", "Приятно", "It is pleasant (pleasant)", 69, 1],
+["Balkon", "Балкон", "Balcony", 73, 2],
+["Vannaxona", "Ванная", "Bathroom", 73, 2],
+["Vaza (ko'za)", "Ваза", "Vase", 73, 2],
+["Supurgi", "Веник", "Broom", 74, 2],
+["Videomagnitofon", "Видеомагнитофон", "Video recorder", 74, 2],
+["Vodoprovod", "Водопровод", "Water-pipe", 74, 2],
+["Darvoza", "Ворота", "Gate", 75, 2],
+["Gaz", "Газ", "Gas", 75, 2],
+["Eshik", "Дверь", "Door", 75, 2],
+["Hovli (maydon)", "Двор (площадь)", "Court, yard (square, area)", 76, 2],
+["Divan", "Диван", "Sofa", 76, 2],
+["Uy", "Дом", "House", 76, 2],
+["Dush", "Душ", "Shower-bath", 77, 2],
+["Devor (to'siq, panjara)", "Забор (изгородь, ограда)", "Fence (barrier)", 77, 2],
+["Qulf", "Замок", "Lock", 77, 2],
+["Pardalar", "Занавески", "Curtains", 78, 2],
+["Ko'zgu", "Зеркало", "Mirror", 78, 2],
+["Rasm", "Картина", "Picture, drawing", 78, 2],
+["Glam", "Ковер", "Carpet", 79, 2],
+["Xona (imorat, kvartira, sinf, auditoriya)", "Комната (помещение, квартира, класс, аудитория)", "Room (flat, apartment, class, auditorium)", 79, 2],
+["Koridor", "Коридор", "Corridor", 80, 2],
+["Kreslo", "Кресло", "Arm-chair", 80, 2],
+["Krovat", "Кровать", "Bed", 80, 2],
+["Oshxona (tayyorlash, qaynatish)", "Кухня (готовить, варить)", "Kitchen (to cook)", 81, 2],
+["Lampa (chiroq)", "Лампа", "Lamp", 81, 2],
+["Zina (narvon)", "Лестница", "Staircase, ladder", 82, 2],
+["Lift", "Лифт", "Lift", 82, 2],
+["Qandil (lyustra)", "Люстра", "Chandelier, luster", 82, 2],
+["Magnitofon", "Магнитофон", "", 82, 2],
+["Mebel", "Мебель (обстановка)", "Furniture", 83, 2],
+["Qaychi", "Ножницы", "Scissors", 83, 2],
+["Gul qog'oz", "Обои", "Wallpaper", 83, 2],
+["Odeyal (ko'rpa)", "Одеяло", "Blanket", 84, 2],
+["Deraza", "Окно", "Window", 84, 2],
+["Ko'rpa jilti", "Пододеяльник", "Blanket cover", 84, 2],
+["Yostiq", "Подушка", "Pillow", 85, 2],
+["Tokcha", "Полка", "Shelf", 85, 2],
+["Sochiq", "Полотенце", "Towel", 85, 2],
+["Choyshab", "Простыня", "(Bed) Sheet", 86, 2],
+["Propiska", "Прописка", "Registration", 86, 2],
+["Chang yutkich", "Пылесос", "Vacuum cleaner", 86, 2],
+["Radio", "Радио", "Radio", 87, 2],
+["Devor", "Стена", "Wall", 87, 2],
+["Kir yuvadigan mashina", "Стиральная машина", "Washing machine", 87, 2],
+["Stol", "Стол", "Table", 88, 2],
+["Stul", "Стул", "Chair", 88, 2],
+["Televizor", "Телевизор", "Television set, TV-set", 88, 2],
+["Telefon", "Телефон", "Telephone", 89, 2],
+["Hojatxona", "Туалет", "Toilet, water-closet", 89, 2],
+["Dazmol", "Утюг (гладить)", "Iron (to iron)", 89, 2],
+["Faks", "Факс", "Fax", 90, 2],
+["Fortochka", "Форточка", "Hinged windowpane for ventilation", 90, 2],
+["Muzlatgich", "Холодильник", "Refrigerator", 90, 2],
+["Soat", "Часы", "Watch, clock", 91, 2],
+["Shkaf", "Шкаф", "Cupboard, case", 91, 2],
+["Elektr quwati", "Электричество", "Electricity", 92, 2],
+["Yig'ishtirmoq (tozalash)", "Убирать (уборка, чистить)", "", 92, 2],
+["Ozodalik (ozodlik)", "Чистота (чистый)", "Cleanliness (clean, pure)", 92, 2],
+["Ifloslik (iflos, kir)", "Грязь (грязный)", "Dirt, mud (dirty, muddy)", 93, 2],
+["Qavat", "Этаж", "Floor, storey", 93, 2],
+["Ishtaha", "Аппетит", "Appetite", 95, 3],
+["Banka", "Банка", "Jar, pot", 95, 3],
+["Quymoq (blinchik)", "Блины", "Pancakes", 95, 3],
+["Butilka", "Бутылка", "Bottle", 96, 3],
+["Sanchqi", "Вилка", "Fork", 96, 3],
+["Vino", "Вино", "Wine", 97, 3],
+["Ta'm (yeb ko'rmoq)", "Вкус (пробовать)", "Taste  (to taste)", 97, 3],
+["Zarar (ziyon, zararli)", "Вред", "Harm (harmful)", 97, 3],
+["Suv", "Вода", "Water", 98, 3],
+["Tanlamoq (tanlash)", "Выбирать (выбор)", "", 98, 3],
+["Mazali (shirin)", "Вкусный", "Delicious, tasty", 99, 3],
+["Och", "Голодный", "Hungry", 99, 3],
+["Achchiq", "Горький", "Bitter", 99, 3],
+["Issiq", "Горячий", "Hot", 100, 3],
+["Tayyorlash", "Готовить", "", 100, 3],
+["Quyuq (tiqilinch, tvorog)", "Густой (тесно, творог)", "Thick (tightly; curds, cottage cheese)", 100, 3],
+["Parhez", "Диета", "Diet", 101, 3],
+["Ovqat (oziq, taom)", "Еда (пища, кушанье)", "Food, meal", 101, 3],
+["Qovurmoq", "Жарить", "", 101, 3],
+["Hid (xushbo'y is, hid kelmoq)", "Запах (аромат, пахнуть)", "Smell (aroma, to smell)", 102, 3],
+["Kastryulka", "Кастрюля", "Saucepan", 102, 3],
+["Bo'tqa", "Каша", "Boiled cereals, porridge", 102, 3],
+["Kefir (qatiq, nordon)", "Кефир (простокваша, кислый)", "Yoghurt (sour clotted, milk, sour)", 103, 3],
+["Kolbasa", "Колбаса", "Sausage", 103, 3],
+["Konserva", "Консервы", "Tinned food, fish; canned food, fish", 104, 3],
+["Konfet", "Конфета", "Sweets, candy", 104, 3],
+["Qozon", "Котел (казан)", "Boiler, pot (cauldron)", 104, 3],
+["Kotletalar (gumma)", "Котлеты (пирожки)", "Rissole, cutlet, chop (patty)", 105, 3],
+["Qahva (shokolad, jigar rang)", "Кофе (шоколад, коричневый)", "Coffee (chocolate, brown)", 105, 3],
+["Yorma (krupa)", "Крупа", "Cereal", 106, 3],
+["Kulcha", "Лепешка", "Scone, bread", 106, 3],
+["Qoshiq", "Ложка", "Spoon", 106, 3],
+["Makaron (lag'mon)", "Макароны", "Macaroni", 107, 3],
+["Bug'doy yormasi (krupa)", "Манная крупа", "Semolina", 107, 3],
+["Manti", "Манты", "Manti (steamed dumplings)", 108, 3],
+["Yog4", "Масло", "Vegetable oil, butter", 108, 3],
+["Ho'1", "Мокрый (влажный)", "Wet (damp)", 108, 3],
+["Un", "Мука", "Flour", 109, 3],
+["Sut (sog'ish)", "Молоко (доить)", "Milk (to milk)", 109, 3],
+["Yumshoq", "Мягкий", "Soft, tender", 110, 3],
+["Muzqaymoq", "Мороженое", "Ice cream", 110, 3],
+["Go'sht", "Мясо", "Meat", 110, 3],
+["Pichoq", "Нож", "Knife", 110, 3],
+["Chuchvara", "Пельмени", "Pelmeni (meat dumplings)", 111, 3],
+["Yopmoq (pishirmoq, pirog)", "Печь (выпечка, пирог)", "", 111, 3],
+["Pechene", "Печенье", "Biscuit, cookie", 111, 3],
+["Garimdori (murch)", "Перец", "Pepper", 112, 3],
+["Piyola", "Пиала", "Piola (tea cup)", 112, 3],
+["Pivo", "Пиво", "Beer", 112, 3],
+["Palov (osh)", "Плов", "Pilau", 113, 3],
+["Foyda (foydali)", "Польза (полезный)", "Advantage, benefit (useful)", 113, 3],
+["Idish-tovoqlar", "Посуда", "Table-ware, utensils", 113, 3],
+["Oziq-ovqatlar", "Продукты", "Products", 113, 3],
+["Baliq", "Рыба", "Fish", 114, 3],
+["Qadah (rumka)", "Рюмка", "Wineglass", 114, 3],
+["Somsa", "Самса", "Somsa (baked dumpling)", 115, 3],
+["Sosiska", "Сосиски", "Sausages", 115, 3],
+["Yangi", "Свежий", "Fresh", 116, 3],
+["Tova", "Сковорода", "Frying-pan", 116, 3],
+["Smetana", "Сметана (сливки)", "Sour cream (cream)", 116, 3],
+["Stakan", "Стакан", "Glass", 117, 3],
+["Sho'rva", "Суп", "Soup", 117, 3],
+["Pishloq", "Сыр", "Cheese", 118, 3],
+["Tarelka", "Тарелка", "Plate", 118, 3],
+["Xamir", "Тесто", "Paste, dough", 118, 3],
+["Tort (pirojnoye)", "Торт (пирожное)", "Cake (fancy cake)", 119, 3],
+["Non", "Хлеб", "Bread", 119, 3],
+["Choy", "Чай", "Tea", 120, 3],
+["Choynak", "Чайник", "Teapot", 120, 3],
+["Chashka", "Чашка", "Cup, dish", 120, 3],
+["Shampan vinosi", "Шампанское", "Champagne", 121, 3],
+["Kabob", "Шашлык", "Shashlyk (kebab)", 121, 3],
+["Tuxum", "Яйцо", "Egg", 121, 3],
+["Shirinlik (shirin)", "Сладость (сладкий)", "Sweets, candies (sweet)", 122, 3],
+["Bant", "Бант", "Bow", 124, 4],
+["Ichki kiyimlar", "Бельё", "Underwear, linen", 124, 4],
+["Bosonojka", "Босоножки", "Sandal", 124, 4],
+["Botinka", "Ботинки", "Boots, shoes", 125, 4],
+["Shim", "Брюки", "Trousers", 125, 4],
+["Qo'lqop", "Варежки", "Mittens", 125, 4],
+["Osilib turmoq (ilmoq)", "Висеть (вешать)", "To hang", 126, 4],
+["To'qish", "Вязать", "", 126, 4],
+["Kalish", "Галоши", "Galoshes, rubbers", 126, 4],
+["Galstuk", "Галстук", "Tie", 127, 4],
+["Tayyor", "Готовый", "Ready", 127, 4],
+["Uzun (uzunlik)", "Длинный (длина)", "Long (length)", 127, 4],
+["Atir (odekolon)", "Духи (одеколон)", "Perfume (eau-de-Cologne)", 128, 4],
+["Teshik", "Дыра (отверстие)", "Hole (aperture)", 129, 4],
+["Poshna", "Каблук", "Heel", 129, 4],
+["Kepka", "Кепка", "", 129, 4],
+["Kolgotka", "Колготки", "Tights, panty-hose", 130, 4],
+["Kofta", "Кофта", "Blouse", 130, 4],
+["Kalta, qisqa", "Короткий", "Short", 130, 4],
+["Kostyum", "Костюм", "Suit, costume", 131, 4],
+["Krossovka", "Кроссовки", "Sport shoes", 131, 4],
+["Kurtka", "Куртка", "Jacket", 132, 4],
+["Moda", "Мода", "Fashion, vogue", 132, 4],
+["Naski (paypoq)", "Носки", "Socks", 133, 4],
+["Poyafzal", "Обувь", "Footwear, shoes", 133, 4],
+["Kiyinmoq", "Одеваться", "", 133, 4],
+["Kiyim-kechak", "Одежда", "Clothes", 134, 4],
+["Ro'mol", "Платок", "Shawl, handkerchief", 135, 4],
+["Ko'ylak", "Платье", "Dress", 136, 4],
+["Yirtmoq", "Рвать", "", 136, 4],
+["Ko'ylak (erkaklarniki)", "Рубашка (сорочка)", "Shirt", 137, 4],
+["Etiklar", "Сапоги", "Boots, top-boots", 137, 4],
+["Sviter", "Свитер", "Sweater", 138, 4],
+["Kir yuvish", "Стирать", "", 138, 4],
+["Shippak", "Тапки (тапочки)", "Slippers", 138, 4],
+["Trusik", "Трусы", "Shorts, pants", 139, 4],
+["Tufli", "Туфли", "Shoes", 139, 4],
+["Tor", "Узкий", "Tight", 139, 4],
+["Futbolka", "Футболка", "T-shirt, football shirt", 140, 4],
+["Shapka", "Шапка", "", 140, 4],
+["Sharf", "Шарф", "Scarf, neckerchief", 141, 4],
+["Tikish", "Шить", "", 141, 4],
+["Oq", "Белый", "White", 142, 4],
+["Sariq", "Желтый", "Yellow", 143, 4],
+["Tilla, oltin", "Золотой (золото)", "Golden (gold)", 144, 4],
+["Jigarrang", "Коричневый", "Brown", 144, 4],
+["Qizil (qon)", "Красный (кровь)", "Red (blood)", 145, 4],
+["To'qsariq", "Оранжевый", "Orange", 145, 4],
+["Pushti", "Розовый", "Pink, rose-color", 145, 4],
+["Kumush rang", "Серебро", "Silver", 146, 4],
+["Kulrang", "Серый", "Gray", 146, 4],
+["Binafsharang", "Фиолетовый", "Violet", 147, 4],
+["Rang (rangli)", "Цвет (цветной)", "Color (colored)", 147, 4],
+["Qora", "Черный", "Black", 148, 4],
+["Ip", "Нитка", "Thread", 148, 4],
+["Igna", "Иголка", "Needle", 148, 4],
+["Yoqmoq", "PНравиться", "To like", 149, 4],
+["Qulay, muvofiq, munosib", "Подходящий (соответствуюший)", "Suitable (corresponding)", 149, 4],
+["Qulay", "Удобный", "Komfortable", 149, 4],
+["Avgust", "Август", "August", 151, 5],
+["Aprel", "Апрель", "April", 151, 5],
+["Bo'ladi", "Будет", "Will be", 152, 5],
+["Bo'ldi, bo'lgan", "Было", "Was, happened", 152, 5],
+["Bahor (erimoq)", "Весна (таять)", "Spring (to melt, to thaw)", 153, 5],
+["Oqshom, kecha", "Вечер", "Evening", 153, 5],
+["Yakshanba", "Воскресенье", "Sunday", 153, 5],
+["Vaqt", "Время", "Time", 154, 5],
+["Seshanba", "Вторник", "Tuesday", 154, 5],
+["Kecha", "Вчера", "Yesterday", 155, 5],
+["Doim, hamisha", "Всегда", "Always, at all times, again and again", 155, 5],
+["Yil", "Год", "Year", 155, 5],
+["Sana", "Дата (число)", "Date", 156, 5],
+["Dekabr", "Декабрь", "December", 156, 5],
+["Kun", "День", "Day", 157, 5],
+["Uzoq (sekin, ancha vaqtgacha)", "Долго (медленно)", "Long, (for) a long time  (slowly)", 157, 5],
+["Allaqachon, qachonlardir", "Давно", "Long ago", 157, 5],
+["Ertaga", "Завтра", "Tomorrow", 158, 5],
+["Qish (sovuq ayoz)", "Зима (мороз)", "Winter (frost)", 158, 5],
+["Iyul", "Июль", "July", 159, 5],
+["Iyun", "Июнь", "June", 159, 5],
+["Yoz", "Лето", "Summer", 159, 5],
+["May", "Май", "May", 160, 5],
+["Mart", "Март", "March", 160, 5],
+["Oy", "Месяц", "Month", 160, 5],
+["Daqiqa", "Минута", "Minute", 160, 5],
+["Hafta", "Неделя", "Week", 161, 5],
+["Tun, kecha (qorong'ulik, zulmat)", "Ночь (тьма, мрак)", "Night (darkness, gloom)", 161, 5],
+["Noyabr", "Ноябрь", "November", 162, 5],
+["Yaqindan beri, yaqinda", "Недавно", "Recently", 162, 5],
+["Oktabr", "Октябрь", "October", 162, 5],
+["Kuz", "Осень", "Autumn", 163, 5],
+["Kech qolish (kech)", "Опоздать", "", 163, 5],
+["Kech", "Поздно", "Late", 163, 5],
+["Juma", "Пятница", "Friday", 164, 5],
+["Keyin", "Потом (после)", "Then (after)", 164, 5],
+["Bugun", "Сегодня", "Today", 164, 5],
+["Hozir", "Сейчас", "Now", 165, 5],
+["Soniya, sekund", "Секунда", "Second", 165, 5],
+["Sentabr", "Сентябрь", "September", 166, 5],
+["Chorshanba", "Среда", "Wednesday", 166, 5],
+["Shanba", "Суббота", "Saturday", 166, 5],
+["Sutka", "Сутки", "Day and night", 167, 5],
+["Aynan, aniq, o'z vaqtida", "Точно", "Precisely, exactly", 167, 5],
+["Navbatdagi", "Следующий", "Next, following", 168, 5],
+["Ertalab, tong (sahar, subhidam)", "Утро", "Morning", 168, 5],
+["Fevral", "Февраль", "February", 168, 5],
+["Payshanba", "Четверг", "Thursday", 169, 5],
+["Yanvar", "Январь", "January", 170, 5],
+["Tezda (darhol)", "Срочно (сразу)", "Urgently (at once)", 170, 5],
+["Tez-tez, dam-badam", "Часто", "Often, frequently", 171, 5],
+["Asta-sekin, sekin-sekin", "Постепенно", "Gradually", 171, 5],
+["Ba’zan (ba’zida)", "Иногда (редко)", "Sometimes (seldom)", 171, 5],
+["Dushanba", "Понедельник", "Monday", 172, 5],
+["Shamol", "Ветер", "Wind", 174, 6],
+["Chuqur", "Глубоко", "Deeply", 174, 6],
+["Tog` (tog'li, tepa)", "Гора (горный, гористый, холм)", "Mountain (mountainous, low, hill)", 174, 6],
+["Do'l", "Град", "Hailstones", 175, 6],
+["Momaqaldiroq", "Гром", "Thunder", 175, 6],
+["Yomg'ir (yog'in)", "Дождь (осадки)", "Rain (precipitation)", 176, 6],
+["Yulduz", "Звезда", "Star", 176, 6],
+["Yer", "Земля", "(The) Earth, land, ground", 177, 6],
+["Buloq (chashma)", "Источник (родник)", "Source (spring)", 177, 6],
+["Qidirmoq", "Искать", "To search, to look for", 178, 6],
+["Tosh", "Камень", "Stone", 178, 6],
+["Koinot", "Космос", "Space", 178, 6],
+["Chiroyli (go'zallik, husn)", "Красивый (красота)", "Beautiful, nice (beauty)", 179, 6],
+["Muz", "Лёд", "Ice", 179, 6],
+["Chaqmoq (jala)", "Молния (гроза)", "Lightning (thunder-storm)", 180, 6],
+["Dengiz (okean)", "Море (океан)", "Sea (ocean)", 180, 6],
+["Toshqin (suv toshi-shi)", "Наводнение", "Flood", 181, 6],
+["Osmon", "Небо", "Sky", 182, 6],
+["Bulut", "Облако (туча)", "Cloud", 182, 6],
+["Ko'1", "Озеро", "Lake", 182, 6],
+["Qum", "Песок", "Sand", 183, 6],
+["Ob-havo (iqlim, tabiat, havo)", "Погода (климат, природа, воздух)", "Weather (climate, nature, air)", 183, 6],
+["Yong'in", "Пожар", "Fire", 184, 6],
+["Juda yaxshi, juda soz", "Прекрасно", "Perfectly", 184, 6],
+["Salqinlik (salqin)", "Прохлада", "Coolness", 185, 6],
+["Kamalak", "Радуга", "Rainbow", 185, 6],
+["Yo'l", "Дорога", "Road, way", 186, 6],
+["Daryo", "Река", "River", 186, 6],
+["Qor", "Снег", "Snow", 186, 6],
+["Quyosh", "Солнце", "Sun", 187, 6],
+["Ochiq, tiniq, aniq", "Ясный (яркий)", "Clear (bright)", 188, 6],
+["Sohil, qirg'oq", "Берег (побережье)", "Bank, shore, coast", 188, 6],
+["Botqoq", "Болото", "Swamp, marsh", 188, 6],
+["Orol", "Остров", "Island", 189, 6],
+["Cho'l, sahro", "Пустыня", "Desert", 189, 6],
+["Dasht (biyobon)", "Степь", "Steppe", 189, 6],
+["Chang", "Пыль", "Dust", 190, 6],
+["Ekologiya", "Экология", "Ecology", 190, 6],
+["Issiq (jazirama)", "Жара (зной, жарко)", "Heat ( hotly)", 190, 6],
+["Iliq", "Тепло", "Warm", 191, 6],
+["Sovuq", "Холодно", "Cold(ly)", 191, 6],
+["Ho'l, nam (zax, xom)", "Влажный (сыро, сырой)", "Damp (crudely, crude)", 192, 6],
+["Quruq (quruqlik, quritish)", "Сухой (сухость, сушить)", "Dry (dryness, to dry)", 192, 6],
+["Joy (mahalliy)", "Место (местность, местный)", "Place (district, area, local)", 192, 6],
+["Qoya", "Скала", "Rock", 193, 6],
+["Tutilish", "Затмение", "Eclipse", 193, 6],
+["Yaraqlash, yaltillash.", "Блеск (блестящий, блестеть, сверкать)", "Shine (brilliant, to shine)", 194, 6],
+["Jimlik, sukunat (sekin, rovon, jim-jitlik)", "Тишина (тихо, тихий, безмолвие)", "Quiet (silently, silent, silence)", 194, 6],
+["Albom", "Альбом", "Album", 196, 7],
+["Artiko'lyatsiya", "Артикуляция", "Articulation", 196, 7],
+["Attestat", "Аттестат", "Certificate", 196, 7],
+["Suhbatlashmoq (suhbat)", "Беседовать (беседа)", "", 197, 7],
+["Kutubxona", "Библиотека", "Library", 197, 7],
+["Qog'oz", "Бумага", "Paper", 198, 7],
+["Savol", "Вопрос", "Question", 198, 7],
+["Geografiya", "География", "Geography", 199, 7],
+["Gapirish", "Говорить", "", 199, 7],
+["Daktilologiya, qo'l alifbosi", "Дактилология", "Dactylology", 200, 7],
+["Direktor", "Директор", "Director, chief", 200, 7],
+["Intizom (tartib)", "Дисциплина", "Discipline", 200, 7],
+["Imo-ishora nutqi", "Жестовая речь", "Sign speech (language)", 201, 7],
+["Masala", "Задача", "Problem task, sum", 201, 7],
+["Topshirmoq (topshiriq, vazi-fa, buyurtma)", "Поручить (поручение, задание, заказ)", "", 202, 7],
+["Qiziqarli (tarix)", "Интересный (история)", "Interesting (history)", 202, 7],
+["Institut", "Институт", "Institute", 202, 7],
+["Ta’til", "Каникулы", "Vasation", 203, 7],
+["Qalam", "Карандаш", "Pencil", 203, 7],
+["Kitob", "Книга", "Book", 204, 7],
+["Cho'tka (kichkina cho'tka)", "Кисть (кисточка)", "Brush", 204, 7],
+["Bo'yoq (bo'yamoq)", "Краска (красить)", "A paint (to paint)", 204, 7],
+["Xat o'chiradigan rezinka (o'chirg'ich)", "Ластик", "Lasting, eraser", 205, 7],
+["Chizg'ich", "Линейка", "Ruler", 205, 7],
+["Adabiyot", "Литература", "Literature", 206, 7],
+["Leksiya (doklad)", "Лекция (доклад)", "Lecture (report)", 206, 7],
+["Engyaxshi", "Лучший", "The best", 206, 7],
+["Matematika (arifmetika, geometriya, algebra)", "Математика (арифметика, геометрия, алгебра)", "Mathematics (arithmetics, geometry, algebra)", 207, 7],
+["Naushnik", "Наушники", "Head-phones", 207, 7],
+["Tushintirmoq, tushintirish", "Объяснять (объяснение)", "", 207, 7],
+["A'lo darajada", "Отлично", "Excellently, perfectly", 208, 7],
+["Baho", "Отметка", "Mark", 208, 7],
+["Gap", "Предложение", "Sentence", 209, 7],
+["Praktika, amaliyot", "Практика", "Practice", 209, 7],
+["Qoida", "Правило", "Rule", 209, 7],
+["Yozish (ruchka)", "Писать (ручка)", "", 210, 7],
+["Ona tili", "Родной язык", "Native, mother language", 210, 7],
+["Nutq o'stirish", "Развитие речи", "Development of speech", 210, 7],
+["Hikoya qilmoq, aytib bermoq", "Рассказывать (рассказ)", "", 211, 7],
+["Rasm solmoq", "Рисовать", "To draw", 212, 7],
+["Jadval", "Расписание", "Time(-)table", 212, 7],
+["Ma'lumot (olim, fan)", "Образование (ученый, наука)", "Education (scientist, science)", 212, 7],
+["Javob (javob berish)", "Ответ (отвечать)", "Answer (to answer)", 213, 7],
+["Eshitish qobiliyatini rivojlantirish", "Слуховая работа", "Acoustical, hearing work", 213, 7],
+["Ko'chirish, nusxa ko'chirmoq", "Списывать (копировать)", "To write off (to copy)", 213, 7],
+["Tinglamoq", "Слушать", "", 214, 7],
+["Eshitish", "Слышать", "", 214, 7],
+["So'ramoq", "Спросить", "", 214, 7],
+["So'z", "Слово", "Word", 215, 7],
+["She'r", "Стихотворение", "Poem", 216, 7],
+["Daftar", "Тетрадь", "Writing-book, copybook", 216, 7],
+["Mavzu", "Тема", "Theme", 216, 7],
+["Dars (o'qimoq, o'rganmoq, o'qish)", "Урок (учиться, учеба)", "Lesson (to study, study)", 217, 7],
+["O'qituvchi, ustoz", "Учитель", "Teacher, tutor", 217, 7],
+["Yomonroq", "Хуже", "Worse", 218, 7],
+["Biologiya, tabiatshunoslik", "Биология (естествознание)", "Biology (natural sciences)", 219, 7],
+["Kimyo, ximiya", "Химия", "Chemistry", 219, 7],
+["Maktab", "Школа", "School", 220, 7],
+["Muassasa, o'quv yurt", "Заведение", "Institution", 220, 7],
+["Guruh (kulliyot)", "Группа (факультет)", "Group (faculty)", 220, 7],
+["O'quvchi", "Ученик", "Schoolboy, pupil", 221, 7],
+["O'qimoq", "Читать", "", 221, 7],
+["Fe'l + olmayman", "Не могу", "I can not", 222, 7],
+["Qo'shmoq (to'ldirish, qo'shimcha, qo'shish)", "Добавить (дополнение, добавка, прибавить)", "", 222, 7],
+["Ma'nosi (anglatmoq, bildirmoq)", "Значение (значить)", "Meaning, significance (to mean, to signify)", 222, 7],
+["Davomi (davom etmoq)", "Продолжение (продолжить)", "Continuation (to continue)", 223, 7],
+["Kuzatish (nazorat qilish)", "Следить (наблюдать)", "", 223, 7],
+["Tajriba (urinish, harakat)", "Эксперимент (попытка)", "Experiment (attempt)", 224, 7],
+["Ma’no, mazmun", "Смысл", "Sense", 224, 7],
+["Navbatchilik (navbatchilik qilmoq)", "Дежурство (дежурить)", "Duty (to be on duty)", 224, 7],
+["Ichida (ichiga kiradi, iborat, hissa)", "Внутри (состоять, вклад, вносить)", "Inside (to consist, contribution, to bring)", 225, 7],
+["Avtobus", "Автобус", "Bus", 227, 8],
+["Avtomobil (mashina, transport)", "Автомобиль (машина, транспорт)", "Automobile (car transport)", 227, 8],
+["Manzilgoh", "Адрес", "Address", 227, 8],
+["Aeroport", "Аэропорт", "Airport", 228, 8],
+["Chipta", "Билет", "Ticket, card", 228, 8],
+["Yaqin", "Близко", "Near, not far", 229, 8],
+["Vagon", "Вагон", "(Railway) carriage", 229, 8],
+["Velosiped", "Велосипед", "Bicycle, cycle, bike", 229, 8],
+["Vokzal", "Вокзал", "Railway station", 230, 8],
+["Ro'znoma", "Газета", "Newspaper", 231, 8],
+["Shahar", "Город", "City, town,", 231, 8],
+["Mehmonxona", "Гостиница", "Hotel, inn", 231, 8],
+["Uzoq", "Далеко", "Far off", 232, 8],
+["Jurnal (jarida)", "Журнал", "Journal, magazine", 232, 8],
+["Kino (film)", "Кино (фильм)", "Cinema (film)", 233, 8],
+["Hub", "Клуб", "Club-house", 233, 8],
+["Metro", "Метро", "Subway", 233, 8],
+["Ko'prik", "Мост", "Bridge", 234, 8],
+["Mototsikl", "Мотоцикл", "Motorcycle", 234, 8],
+["Yo'nalish (marshrut)", "Направление (маршрут)", "Direction (route)", 235, 8],
+["Viloyat", "Область", "Region", 235, 8],
+["Bekat", "Остановка (станция)", "Stop (station)", 235, 8],
+["Haykal (monument)", "Памятник (монумент)", "Monument (memorial)", 236, 8],
+["Chorraha", "Перекресток", "Crossroad", 236, 8],
+["O'tish", "Переход", "Passage, transition, change", 236, 8],
+["Maydon", "Площадь", "Square, area", 237, 8],
+["Burilish", "Поворот", "Turn(ing), bend", 237, 8],
+["Pochta", "Почта", "Mail, post", 237, 8],
+["Tuman", "Район", "District", 238, 8],
+["Reklama (tashviqot yurgizmoq)", "Реклама (агитировать)", "Advertisement (to agitate for)", 239, 8],
+["Restoran", "Ресторан", "Restaurant", 239, 8],
+["Poytaxt", "Столица", "Capital, metropolis", 239, 8],
+["Oshxona", "Столовая", "Dining-room", 240, 8],
+["Taksi", "Такси", "Taxi", 240, 8],
+["Telegraf", "Телеграф", "Telegraph", 241, 8],
+["Teatr", "Театр", "Theatre", 241, 8],
+["Tramvay", "Трамвай", "Tramway", 241, 8],
+["Trolleybus", "Троллейбус", "Trolleybus", 242, 8],
+["Ko'cha", "Улица", "Street", 242, 8],
+["Favvora", "Фонтан", "Fountain", 243, 8],
+["Markaz", "Центр", "Centre", 243, 8],
+["Poyezd", "Поезд", "Train", 243, 8],
+["Samolyot", "Самолёт", "Airplane", 244, 8],
+["Paroxod (kema)", "Пароход (корабль)", "Steamboat (steamship)", 244, 8],
+["Yetib kelmoq", "Приехать", "", 245, 8],
+["Ketnioq", "Уезжать", "To go away, to leave for, to depart", 245, 8],
+["Yo'lovchi", "Пассажир", "Passenger", 245, 8],
+["Temir yo'l", "Железная дорога", "Railway, railroad", 247, 8],
+["Elektrichka", "Электричка", "(Suburban) electric train", 247, 8],
+["Halokat", "Катастрофа", "Catastrophe", 247, 8],
+["Nomer (raqamlash)", "Номер (нумерация)", "Number (numeration)", 248, 8],
+["Xizmat qilmoq", "Обслуживать", "To serve", 248, 8],
+["Tushmoq", "Сойти", "", 249, 8],
+["Xat", "Письмо", "Letter", 249, 8],
+["Telegramma", "Телеграмма", "Telegram", 249, 8],
+["Sartaroshxona", "парикмахерская", "Hairdressing saloon", 250, 8],
+["Ximchistka", "Химчистка", "Dry-cleaner’s", 250, 8],
+["Basketbol", "Баскетбол", "Basketball", 252, 9],
+["Basseyn", "Бассейн", "Swimming-bath, -pool", 252, 9],
+["Yugurish", "Бег (бежать)", "Race (to run)", 252, 9],
+["Bilyard", "Бильярд", "Billiard", 253, 9],
+["Bote", "Бокс", "Boxing", 254, 9],
+["Kurash", "Борьба", "Wrestling", 254, 9],
+["Voleybol", "Волейбол", "Volleyball", 254, 9],
+["Darvozabon", "Вратарь", "Goalkeeper", 255, 9],
+["Yutmoq (g'alaba, yutuq)", "Выиграть (успех, достижение)", "To win (success, achievement)", 256, 9],
+["Gimnastika (badantarbiya)", "Гимнастика (зарядка)", "Gymnastics (morning exercises)", 256, 9],
+["Eshkak eshmoq", "Грести", "", 257, 9],
+["Yetib olmoq", "Догнать", "", 257, 9],
+["Karate", "Каратэ", "Karate", 258, 9],
+["Komanda", "Команда", "Team", 258, 9],
+["Konki (konkida figurali uchish)", "Коньки (фигурное катание)", "Skates (figure skating)", 258, 9],
+["Qayiq (kema)", "Лодка (корабль)", "Boat (ship)", 259, 9],
+["Chang'i", "Лыжи", "Skis", 260, 9],
+["To'p", "Мяч", "Ball", 260, 9],
+["O'zib ketmoq (o'tib ketmoq)", "Обогнать (перегнать)", "", 260, 9],
+["Olimpiada", "Олимпиада", "The Olympic Games, olympiad", 261, 9],
+["Mehnat ta'tili", "Отпуск", "Holiday, leave, vacation", 261, 9],
+["Orqada qolmoq (qoloq, orqada qolgan)", "Отстать (отсталый, отстающий)", "To be left behind (backward)", 262, 9],
+["Chodir", "Палатка", "Tent; marquee", 262, 9],
+["Suzish", "Плавать", "", 262, 9],
+["Taklif etish (taklifnoma)", "Пригласить (пригласительный)", "", 263, 9],
+["Sovrin (mukofot, mukofotlamoq)", "Приз (награда, наградить)", "Prize (award, to aeward)", 263, 9],
+["Yutqazish (cho'kish, mag'lubiyatga uchrash, barbod bo'lish)", "Проигрыш (тонуть, поражение, провал)", "Loss (to drown, defeat, failure)", 264, 9],
+["Sakramoq (sakrash)", "Прыгать (прыжок)", "", 264, 9],
+["Yo'llanma", "Путёвка", "Voucher", 264, 9],
+["Ekskursiya (muzey)", "Экскурсия (музей)", "Excursion (museum)", 265, 9],
+["G'alaba (g'alabali, g'alaba qozonmoq)", "Победа (победный, побеждать)", "Victory (triumphal, to win)", 265, 9],
+["Musobaqa (spartakiada, tanlov)", "Соревнование (состязание, спарта киада, конкурс)", "Competition (sports festival)", 266, 9],
+["Sport (jismoniy tarbiya)", "Спорт (физкультура)", "Sports (physical culture)", 266, 9],
+["Stadion", "Стадион", "Stadium", 266, 9],
+["Sanatoriy (kurort)", "Санаторий (курорт)", "Sanatorium (spa, resort)", 267, 9],
+["Ghana", "Санки", "Sledge, sleigh", 268, 9],
+["Terma komanda", "Сборная", "Combined team", 268, 9],
+["Tennis", "Теннис", "Tennis", 268, 9],
+["Mashq qildirmoq (mashq qilish, repe-titsiya)", "Тренировать (тренировка, репетиция)", "To train (training, rehearsal)", 269, 9],
+["Turizm (sayohat, sayohat qilish )", "Туризм (путешествие, путешествовать)", "Tourism (journey, to travel)", 270, 9],
+["Qatnashmoq (qatnashchi)", "Участвовать (участник)", "", 270, 9],
+["Yiqilmoq", "Упасть (падать)", "", 270, 9],
+["Final", "Финал", "Final, end(ing)", 271, 9],
+["Futbol", "Футбол", "Football", 271, 9],
+["Yurish", "Ходьба", "Walking", 272, 9],
+["Xokkey", "Хоккей", "Hockey", 272, 9],
+["Chempion (taniqli, mash-hur)", "Чемпион (известный, знаменитый)", "Champion (famous, well-known)", 272, 9],
+["Shahmat", "Шахматы", "Chess", 273, 9],
+["Shashka", "Шашки", "Draughts, checkers", 273, 9],
+["Hazil (hazillashmoq, hazilkash)", "Шутка (шутить, шутливый)", "Joke, jest (to joke, to jest, playful)", 274, 9],
+["Raqs (raqsga tushmoq)", "Танец (танцевать, танцевальный)", "Dance (to dance, dancing)", 274, 9],
+["O'yin-kulgi (ermak, xursand bo'lmoq)", "Развлечение (забава, веселиться)", "Amusement (to amuse; to cheer)", 275, 9],
+["Oftobda qorayish", "Загар (загорать)", "Sunburn, tan (to become sunburnt)", 275, 9],
+["Plyaj", "Пляж", "Beach", 276, 9],
+["Ov (ovlash)", "Охота (охотиться)", "Hunt(ing); (to hunt)", 276, 9],
+["Qarmoq bilan baliq tutmoq (qarmoq)", "Удить (удочка)", "To fish (fishing-rod)", 276, 9],
+["Artist", "Актер (артист)", "Actor (artist)", 279, 10],
+["Arenda (ta'min etilganlik, band)", "Аренда (занятость, занят)", "Rent (employment, to be engaged)", 279, 10],
+["Bozor (ko'p, ommaviy)", "Базар (рынок, масса, массовый)", "Bazaar (market, a lot, mass)", 279, 10],
+["Bank", "Банк", "Bank", 280, 10],
+["Ishsiz", "Безработный", "Unemployed", 280, 10],
+["Brigadir", "Бригадир", "Brigade-leader", 281, 10],
+["Hisobchi (buxgalter)", "Бухгалтер", "Book-keeper, accountant", 281, 10],
+["Farrosh", "Дворник", "Yard-keeper", 281, 10],
+["Qilmoq", "Делать", "", 282, 10],
+["Ish (tadbir, amal qilmoq)", "Дело (мероприятие, действовать)", "Business (arrangement, to act)", 282, 10],
+["Pul", "Деньги", "Money", 283, 10],
+["Arzon", "Дешево (дешевый)", "Cheaply, not much (cheap, low)", 283, 10],
+["Shartnoma (kontrakt)", "Договор (контракт)", "Agreement (contract)", 283, 10],
+["Qarz", "Долг", "Debt", 284, 10],
+["Zavod", "Завод", "Factory", 284, 10],
+["Bichiqchi (bichish)", "Закройщик (кроить)", "Cutter (to cut out)", 285, 10],
+["Ish haqi", "Зарплата", "Salary, wage", 285, 10],
+["Ariza, bildirish", "Заявление", "Application", 285, 10],
+["Muhandis", "Инженер", "Engineer", 286, 10],
+["Kredit", "Кредит", "Credit", 286, 10],
+["Temirchi", "Кузнец", "(Black) Smith", 287, 10],
+["Sotib olmoq, xarid qilish", "Купить", "To buy", 287, 10],
+["Imtiyoz", "Льгота", "Privilege, advantage", 287, 10],
+["Yalqov (yalqovlik, dangasalik)", "Лентяй (лень)", "Idler, lazy fellow (laziness)", 288, 10],
+["Usta", "Мастер", "Master", 288, 10],
+["Hamshira", "Медсестра", "(Hospital) Nurse", 289, 10],
+["Yuk ko'tamvchi", "Носильщик (грузчик)", "Porter (loader)", 289, 10],
+["Tajriba (tajribali)", "Опыт (опытный)", "Experience (experienced, skilled)", 289, 10],
+["Oshpaz", "Повар", "Cook", 290, 10],
+["Muammo", "Проблема", "Problem", 290, 10],
+["Sotmoq", "Продать", "", 291, 10],
+["Sotuvchi", "Продавец", "Seller, salesman", 291, 10],
+["San oat (korxona)", "Промышленность (предприятие, производство)", "Industry (enterprise, works)", 291, 10],
+["Ishlab chiqarish (mahsulot)", "Производить (продукция)", "", 292, 10],
+["Tarjimon", "Переводчик", "Translator, interpreter", 292, 10],
+["Kasb", "Профессия", "Profession", 293, 10],
+["Ish (ishlash)", "Работа (работать)", "Work (to work)", 293, 10],
+["Ishchi", "Рабочий", "Worker", 293, 10],
+["Daraja (m'alaka)", "Разряд (квалификация)", "Grade, class (qualification)", 294, 10],
+["Xarajatlar", "Расходы (затраты)", "Outlay (expenditure)", 294, 10],
+["Rejissor", "Режиссер", "Director, producer", 295, 10],
+["Etikdo'z", "Сапожник", "Shoemaker, boot-maker", 295, 10],
+["Payvandchi", "Сварщик", "Welder", 295, 10],
+["Chilangar", "Слесарь (напильник)", "(Lock) Smith, metalworker (file)", 296, 10],
+["Xizmatchi (xizmat, xizmat qilmoq)", "Служащий (служба, служебный, служить)", "Employee (service, service, to serve)", 296, 10],
+["Qurmoq (quruvchi)", "Строить (строитель)", "", 297, 10],
+["Qorovul (soqchi)", "Сторож (охранник, вахтер)", "Watchman (security guard)", 297, 10],
+["Duradgor", "Столяр", "Joiner", 297, 10],
+["Narx", "Стоимость", "Cost, value, worth", 298, 10],
+["Sanamoq, hisoblamoq", "Считать", "", 298, 10],
+["Zarar (ziyon)", "Убыток (ущерб)", "Loss (damage)", 299, 10],
+["Bo'shamoq", "Уволиться", "", 299, 10],
+["Fabrika (mexanizm, stanok)", "Фабрика (механизм, станок)", "Factory (mechanism, machine tool)", 300, 10],
+["Fotograf (rasm oluvchi, suratchi)", "Фотограф", "Photographer", 302, 10],
+["Xo'jayin (xo'jalik)", "Хозяин (хозяйство)", "Owner (farm)", 302, 10],
+["Rassom", "Художник", "Painter, artist", 302, 10],
+["Iqtisod", "Экономика", "Economics, economy", 303, 10],
+["Tejash (tejamkorlik)", "Экономия", "Saving", 303, 10],
+["Foyda", "Выгода", "Advantage", 304, 10],
+["Sof foyda", "Прибыль", "Profit(s)", 304, 10],
+["Tadbirkorlik", "Бизнес", "Business", 304, 10],
+["Kompyuter", "Компьютер", "Computer", 305, 10],
+["Mutaxassis", "Специалист", "Specialist, expert", 305, 10],
+["Reja", "План", "Plan", 306, 10],
+["Mehnat", "Труд", "Labor, work", 306, 10],
+["Birlashma (uyushma)", "Объединение (корпорация)", "Union (corporation)", 306, 10],
+["Tashkilot (tashkilotchi, tashkil qilish, tashkiliy)", "Организация (организатор, органи зовать, организационный)", "Organization (organizer, to organize, organizing)", 307, 10],
+["Bo'lim (sex)", "Отдел (цех)", "Department (shop)", 307, 10],
+["Taklif qilmoq", "Предложить", "To offer, to suggest, to propose", 309, 10],
+["Bo'shatish", "Уволить", "", 309, 10],
+["Tikuvchi", "Швея", "Seamstress", 310, 10],
+["Haydovchi", "Шофер", "Driver, chauffeur", 310, 10],
+["Staj", "Стаж", "Record of service, length of service", 312, 10],
+["Abort", "Аборт", "Abortion", 314, 11],
+["Alkogol (ichkilikbozlik, ichkilikboz)", "Алкоголь (алкоголизм, алкоголик)", "Alcohol (alcoholism, alcoholic)", 314, 11],
+["Analiz (kon topshirish)", "Анализ", "Analysis", 314, 11],
+["Angina (tomoq og'rig'i)", "Ангина", "Quinsy", 315, 11],
+["Dorixona", "Аптека", "Chemist's shop, drugstore", 315, 11],
+["Homiladorlik", "Беременность", "Pregnancy", 316, 11],
+["Quturish, tentaklik (aqldan ozish)", "Бешенство (безумие, сумасшествие)", "Hydrophobia, madness", 316, 11],
+["Shifoxona", "Больница", "Hospital", 316, 11],
+["Uyqusizlik", "Бессонница", "Insomnia", 317, 11],
+["Nafas olish", "Вдох (дышать)", "Breath (to breathe, to inhale)", 317, 11],
+["Shifokor", "Врач", "Doctor", 318, 11],
+["Chaqirish", "Вызов", "Call", 318, 11],
+["Kar (karlik)", "Глухой (глухота)", "Deaf (deafness)", 318, 11],
+["Bosim", "Давление", "Blood pressure", 319, 11],
+["Tashxis", "Диагноз", "Diagnosis", 319, 11],
+["Kutish", "Ждать", "", 320, 11],
+["Yuqumli (yuqumli kasal)", "Заразный (зараза)", "Infectious (infection)", 320, 11],
+["Qabziyat", "Запор", "Constipation", 320, 11],
+["Sog'lik", "Здоровье", "Health", 321, 11],
+["Qutulib olmoq", "Избавиться (избавить, избавление)", "", 321, 11],
+["Infarkt", "Инфаркт", "Infarction, heart attack", 321, 11],
+["Nogiron", "Инвалид", "Invalid", 322, 11],
+["Suyak", "Кость", "Bone", 323, 11],
+["Qon (qizil)", "Кровь (красный)", "Blood (red)", 323, 11],
+["Tomchi", "Капля", "Drop", 324, 11],
+["Dori (dori-darmon, tabletkalar)", "Лекарство (медикаменты, таблетки)", "Medicine (medicines, tablets)", 324, 11],
+["Massaj (massaj xodimi)", "Массаж (массажист)", "Massage (masseur)", 325, 11],
+["Tibbiyot (sanitariya)", "Медицина (санитария)", "Medicine (sanitation)", 326, 11],
+["Giyohvandlik", "Наркомания", "Narcotism, drug addiction", 326, 11],
+["Tumov (gripp)", "Насморк (грипп)", "A cold (flu)", 326, 11],
+["Normal (norma)", "Нормально (норма)", "Normally (norm)", 327, 11],
+["Xavf, xatar (xavfli, xatarli)", "Опасность (опасный)", "Danger (dangerous)", 328, 11],
+["Operatsiya (jarroh)", "Операция (хирург)", "Operation (surgeon)", 328, 11],
+["Zaharlanish (zahar)", "Отравление (яд)", "Poisoning (poison)", 328, 11],
+["Ehtiyotlik bilan, avaylab", "Осторожно", "Carefully, cautiously", 329, 11],
+["Falaj (insult)", "Паралич (инсульт)", "Paralysis (insult)", 329, 11],
+["Singan joyi (sindirmoq)", "Перелом (ломать)", "Fracture (to break, to fracture)", 330, 11],
+["Jigar", "Печень", "Liver", 330, 11],
+["Umurtqa pog'onasi", "Позвоночник", "Spinal/vertebral column, backbone", 330, 11],
+["Ichketish", "Понос", "Diarrhea", 331, 11],
+["Buyrak", "Почка", "Kidney", 331, 11],
+["Shamollash (yallig'lanish)", "Простуда (воспаление)", "Cold (inflammation)", 331, 11],
+["Rentgen", "Рентген", "X-ray photography, Roentgen", 332, 11],
+["Retsept", "Рецепт", "Prescription, recipe", 332, 11],
+["Ko'rik", "Слепота", "Blindness", 333, 11],
+["Zaif eshituvchi", "Слабослышащий", "Hard of hearing", 334, 11],
+["Eshitish apparati", "Слуховой аппарат", "Hearing aid", 334, 11],
+["Bo'g'inlar", "Суставы", "Anchylosis", 334, 11],
+["Azob (jafo, qiynash, azob chekish)", "Страдание (мучение, терзание, угрызение)", "Suffering (torture, torment)", 335, 11],
+["Tana", "Тело", "Body", 335, 11],
+["Harorat", "Температура", "Temperature", 336, 11],
+["Chidamoq", "Терпеть", "", 336, 11],
+["Ukol", "Укол", "Injection", 336, 11],
+["Ro'yxat bo'limi, ro'yxatga olmoq (qayd qilish, ro'yxat qilish, yozib olmoq)", "Регистратура (регистрировать, регистрация, запись, записать)", "Registry (to register, regis tration, entry", 337, 11],
+["Kasallik (kasal bo'lish)", "Болезнь (болеть)", "Illness (to be ill)", 337, 11],
+["Gigiyena", "Гигиена", "Hygiene", 338, 11],
+["O'rik", "Абрикос (урюк)", "Apricot (dried apricots)", 340, 12],
+["Ape!sin (mandarin)", "Апельсин (мандарин)", "Orange (tangerine)", 340, 12],
+["Tarvuz", "Арбуз", "Water-melon", 340, 12],
+["Baqlajon", "Баклажан", "Eggplant", 341, 12],
+["Shox", "Ветка", "Branch", 342, 12],
+["Uzum", "Виноград", "Grapes", 342, 12],
+["Olcha", "Вишня", "Cherry", 342, 12],
+["No'xot", "Горох", "Peas", 343, 12],
+["Qo'ziqorin", "Гриб", "Mushroom", 343, 12],
+["Daraxt", "Дерево", "Tree", 344, 12],
+["Qovun", "Дыня", "Melon", 344, 12],
+["Archa", "Ель", "Fir-tree", 345, 12],
+["Karam", "Капуста", "Cabbage", 345, 12],
+["Kartoshka", "Картофель", "Potatoes", 346, 12],
+["Yirik", "Крупный", "Large", 346, 12],
+["Jo'xori", "Кукуруза", "Maize, corn", 346, 12],
+["Buta", "Куст", "Bush, shrub", 347, 12],
+["O'rmon", "Лес", "Forest, wood(s)", 347, 12],
+["Limon", "Лимон", "Lemon", 348, 12],
+["Barg, yaproq", "Лист", "Leaf", 348, 12],
+["Piyoz", "Лук", "Onion(s)", 348, 12],
+["Mayda", "Мелкий", "Small, fine", 349, 12],
+["Sabzi", "Морковь", "Carrot(s)", 349, 12],
+["Sabzavotlar", "Овощи", "Vegetables", 350, 12],
+["Poliz", "Огород", "Kitchen-garden, vegetable-garden", 350, 12],
+["Bodring", "Огурец", "Cucumber", 350, 12],
+["Shaftoli", "Персик", "Peach", 351, 12],
+["Pomidor", "Помидор", "Tomato", 352, 12],
+["O'simlik", "Растение (расти)", "Plant (to grow)", 352, 12],
+["Rediska", "Редис", "(Red) radish", 352, 12],
+["Bog'", "Сад", "Garden", 353, 12],
+["Lavlagi", "Свекла", "Beet, beetroot", 354, 12],
+["Poya", "Стебель", "Stem", 354, 12],
+["O't", "Трава", "Grass", 354, 12],
+["Qovoq", "Тыква", "Pumpkin", 355, 12],
+["Mevalar", "Фрукты", "Fruits", 355, 12],
+["Paxta", "Хлопок", "Cotton", 355, 12],
+["Sarimsoq", "Чеснок", "Garlic", 356, 12],
+["Olma", "Яблоко", "Apple", 357, 12],
+["Meva", "Ягода", "Berry", 357, 12],
+["Olxo'ri", "Слива", "Plum", 358, 12],
+["Anjir", "Инжир", "Fig", 358, 12],
+["Kapalak", "Бабочка", "Butterfly", 361, 13],
+["Qo'chqor (qo'y)", "Баран (овца)", "Ram (sheep)", 361, 13],
+["Begemot", "Бегемот", "Hippopotamus", 361, 13],
+["Buqa", "Бык", "Bull", 362, 13],
+["Bo'ri", "Волк", "Wolf", 364, 13],
+["Bit", "Вошь", "Louse", 364, 13],
+["In", "Гнездo", "Nest", 364, 13],
+["G'oz", "Гусь", "Goose", 365, 13],
+["Deffin", "Дельфин", "Dolphin", 365, 13],
+["Hayvonning yangi tug'ilgan bolasi", "Детёныш", "Baby animal", 366, 13],
+["Tipratikan", "Еж", "Hedgehog", 366, 13],
+["Hayvon", "Животное", "Animal", 366, 13],
+["Jirafa", "Жираф", "Giraffe", 367, 13],
+["Qo'ng'iz", "Жук", "Beetle", 367, 13],
+["Quyon", "Заяц", "", 368, 13],
+["Hayvon (yirtqich)", "Зверь", "Beast", 368, 13],
+["Ilon", "Змея", "Snake", 368, 13],
+["Kurkaxo'roz", "Индюк", "Turkey cock", 369, 13],
+["Kenguru", "Кенгуру", "Kangaroo", 369, 13],
+["Echki", "Коза", "(She-) goat", 370, 13],
+["Serka (taka)", "Козёл", "", 370, 13],
+["Chivin", "Комар", "Mosquito", 370, 13],
+["Mushuk", "Кот", "(Tom-) cat", 371, 13],
+["Sigir", "Корова", "Cow", 371, 13],
+["Timsoh", "Крокодил", "Crocodile", 371, 13],
+["Kalamush", "Крыса", "Rat", 372, 13],
+["Chigirtka", "Кузнечик", "Grasshopper", 372, 13],
+["Sher, arslon", "Лев", "Lion", 372, 13],
+["Uchmoq", "Лететь", "", 373, 13],
+["Ot", "Лошадь", "Horse", 374, 13],
+["Tulki", "Лиса", "Fox", 374, 13],
+["Qurbaqa", "Лягушка", "Frog", 374, 13],
+["Ayiq", "Медведь", "Bear", 375, 13],
+["Chumoli", "Муравей", "Ant", 375, 13],
+["Sichqon", "Мышь", "Mouse", 376, 13],
+["Maymun", "Обезьяна", "Monkey", 376, 13],
+["Bug'u", "Олень", "Deer", 377, 13],
+["Eshak", "Осел (ишак)", "Donkey", 377, 13],
+["O'rgimchak", "Паук", "Spider", 378, 13],
+["Qush", "Птица", "Bird", 378, 13],
+["Asalari", "Пчела", "Bee", 378, 13],
+["Fil", "Слон", "Elephant", 379, 13],
+["It (kuchuk)", "Собака", "Dog", 379, 13],
+["Cho'chqa", "Свинья", "Pig", 380, 13],
+["Yolbars", "Тигр", "Tiger", 380, 13],
+["O'rdak", "Утка", "Duck", 380, 13],
+["Suvaraklar", "Тараканы", "Cockroaches", 381, 13],
+["Toshbaqa", "Черепаха", "Tortoise, turtle", 381, 13],
+["Chuvalchang (gijja)", "Червь (глист)", "Worm", 383, 13],
+["Emaklamoq, sudralib yurish, o'rmalamoq", "Ползать", "To creep", 383, 13],
+["Zebra", "Зебра", "Zebra", 384, 13],
+["Tarjimai hoi", "Биография", "Biography", 386, 14],
+["Soqol", "Борода", "Beard", 386, 14],
+["Ko'rinish (tashqi qiyofa, yuz)", "Вид (внешность, лицо)", "Appearance (look, air, sight, face)", 386, 14],
+["Ovoz", "Голос", "Voice", 387, 14],
+["Jingalak", "Кудрявый", "Curly-headed", 387, 14],
+["Puchuq", "Курносый", "Snub-nosed", 388, 14],
+["Ka1", "Лысый", "Bald", 388, 14],
+["Yuzning qizili", "Румянец", "Blush, flush", 389, 14],
+["Malla", "Рыжий", "Red, auburn", 389, 14],
+["Oqargan soch, soqol", "Седина", "Grey hair", 390, 14],
+["Kuchli (kuch)", "Сильный (сила)", "Strong, powerful (strength, force)", 390, 14],
+["Kuchsiz (darmonsiz, behol)", "Слабый", "Weak, feeble", 391, 14],
+["Qorong'i (to'q, qorong'ilik)", "Темный (темнота)", "Dark (darkness)", 391, 14],
+["Semiz", "Толстый", "Thick (heavy-gauge)", 392, 14],
+["Mo'ylov", "Усы", "Moustaches", 392, 14],
+["Qaddi-qomat", "Фигура", "Figure", 392, 14],
+["Xulq (fe'l, fe'1-atvor)", "Характер (натура, нрав)", "Character (temper, disposition)", 393, 14],
+["Olijanob (ziyoli, janob)", "Благородный (интеллигентный, господин)", "Noble (intelligent, mister)", 393, 14],
+["Ozg'in", "Худой", "Thin, lean, ill", 393, 14],
+["Muhim (zarur, savlatli)", "Важный", "Important, significant", 394, 14],
+["Xushmuomala (odobli, xushfe'l)", "Вежливый (учтивый, корректный)", "Polite (courteous, correct)", 394, 14],
+["Xursand (xushchaqchaq)", "Веселый", "Gay, merry, cheerful", 395, 14],
+["Oshiq", "Влюбленный", "In love", 395, 14],
+["Hayajonlangan", "Взволнованный", "Agitated, excited", 396, 14],
+["Jahli tez (jizzaki)", "Вспыльчивый (раздражительный)", "Hot-tempered, quicktempered (irritable)", 396, 14],
+["Mag'rur (qadr-qimmat)", "Гордый (достоинство)", "Proud (dignity)", 396, 14],
+["Qo'pol (dag'al)", "Грубый", "Coarse, rough, rude", 397, 14],
+["Xafa, mayus, g'amgin (xafalik, ma-yuslik, g'amginlik, g'am, motam, aza)", "Грустный (грусть, печаль, печальный, горе, траур)", "Sad (sorrowful, grief, distress)", 397, 14],
+["Ochko'z", "Жадный (алчный)", "Greedy, avid", 397, 14],
+["Qahri qattiq (shafqatsiz)", "Жестокий", "Cruel", 398, 14],
+["Gerdaygan (takabbur)", "Заносчивый", "Arrogant, presumptuous", 398, 14],
+["Samimiy (halol, rostgo'y)", "Искренний (честный, правдивый)", "Sincere (honest, fair, truthful)", 399, 14],
+["Yengiltak (yengil)", "Легкомысленный", "Frivolous, light-minded, careless", 400, 14],
+["Qorong'ilik boskan, qayg'uli (xo'mraygan, g'amgin)", "Мрачный (хмурый, угрюмый)", "Gloomy (sullen, morose)", 400, 14],
+["Jirkanch (bemaza, qo'lansa, yaramas)", "Отвратительный (противный, мерзкий)", "Disgusting (vile)", 400, 14],
+["Kamtar (uyatchang, bosiq, vijdonli, vijdon)", "Скромный (стеснительный, сдер жанный, совестливый, совесть)", "Modest (restrained, shy, conscientious,", 401, 14],
+["Talabchanlik (qattiqqo'llik, qattiqlik)", "Строгий (строгость)", "Strict (severity, strictness)", 401, 14],
+["Charchagan", "Усталый", "Tired", 402, 14],
+["Maqtanchoq", "Хвастливый", "Boastful", 402, 14],
+["Ayyor (makkor, firibgar, quv, mug'ombir)", "Хитрый (лукавый)", "Cunning", 403, 14],
+["Hasad, rashk, ko'ra olmaslik, havas qilmoq", "Зависть (завидовать)", "Envy (to envy)", 403, 14],
+["Majbur qilish (zo'rlamoq)", "Заставить (принудить)", "", 403, 14],
+["Haqoratlash (haqorat)", "Оскорбить (оскорбление)", "To offend, to insult (offence, insult)", 404, 14],
+["Rashkchi (rashk)", "Ревнивый (ревность)", "Jealous (jealousy)", 404, 14],
+["Qarash (nazar, nigoh, qurish)", "Взгляд (видеть)", "Look (gaze, to see)", 405, 14],
+["Sochlar", "Волосы", "Hair", 405, 14],
+["G'azab (qahr, jahl, xusumat)", "Гнев (ярость, злость)", "Anger (fury, rage, malice)", 405, 14],
+["Do'st", "Друг", "Friend", 406, 14],
+["Kechirim", "Извинение", "Apology, pardon", 406, 14],
+["Mayinlik, nozik", "Нежность", "Tenderness, fondness", 407, 14],
+["Nafrat (nafratlanmoq)", "Ненависть (ненавидеть)", "Hatred (against) (to hate)", 407, 14],
+["Kayfiyat", "Настроение", "Mood, spirits", 407, 14],
+["Va'da", "Обещание", "Promise", 408, 14],
+["Alam (ozor)", "Обида", "Offence", 408, 14],
+["Laganbardor", "Подхалим", "Bootlicker, sycophant, toady", 408, 14],
+["Tengdosh", "Ровесник", "Contemporary", 409, 14],
+["Zerikish (zerikmoq, zerikarli)", "Скука (скучать, скучный)", "Boredom (to be bored, to miss, dull, boring)", 409, 14],
+["Uyatli", "Стыдно", "Shame!; For shame!", 410, 14],
+["G'iybat", "Сплетня", "Gossip", 410, 14],
+["Qo'rqinch (qo'rqinchli, dahshatli)", "Страх (страшный, ужасный)", "Fear, (terror) (terrible, awful)", 410, 14],
+["Taqdir (qismat)", "Судьба (рок, участь)", "Destiny (fate)", 411, 14],
+["O'zini tuta bilish (chidamlik, og'irlik, vazminlik)", "Сдержанность (выносливость, выдержка)", "Restraint (reticence, self- control, endurance)", 412, 14],
+["Hasratda qolmoq (hayron bo'lmoq)", "Удивляться", "To wonder, to be surprised", 412, 14],
+["Lazzat (mamnun bo'lish, xursand)", "Удовольствие (довольный)", "Pleasure, (pleased)", 412, 14],
+["Kamsitish (xo'rlash)", "Унижение", "Humiliation", 413, 14],
+["Maqsad", "Цель", "Aim, purpose, intention", 413, 14],
+["Sezg'i (tuyg'u, his)", "Чувство (ощущение)", "Sense, feeling (sensation)", 414, 14],
+["Saxiy (qo'li ochiq)", "Щедрый", "Generous", 414, 14],
+["His (tuyg'u)", "Эмоция", "", 414, 14],
+["Do'stlik", "Дружба", "Friendship", 415, 14],
+["Odat (o'rganish)", "Привычка", "Habit", 415, 14],
+["Qiyin", "Трудно", "Difficultly", 416, 14],
+["Yoqimli (dilbar)", "Симпатичный (милый)", "Nice, attractive (lovely)", 416, 14],
+["Asabiy (asabga tegmoq, asabiylashmoq)", "Нервный (нерв, нервировать, нервничать)", "Nervous (nerve, to be nervous)", 417, 14],
+["Jonga tegadigan (jonga tegmoq, bezor qilmoq)", "Надоедливый (надоедать)", "Boring, tiresome, annoying (to bother)", 417, 14],
+["Mug’ombirlik qilmoq (mug’ombirlik, ataylab)", "Притворяться (притворство, нарочно)", "To pretend (pretence, purposely)", 418, 14],
+["Befahm, ovsar", "Бестолковый", "Muddle-headed, stupid", 420, 15],
+["Tasawur etish, o'ylash, orzu qilish", "Воображение (мечтать)", "Imagination, fancy (to dream (of)", 420, 15],
+["E'tibor", "Внимание", "Attention", 420, 15],
+["Eslamoq", "Вспомнить", "", 421, 15],
+["O'ylab topmoq (o'ylab chiqarmoq, ix-tiro qilmoq)", "Выдумать (придумать, изобретать, творчество)", "", 421, 15],
+["Tentaklik, aqlsizlik (tentak, aqlsiz)", "Глупость (глупый)", "Stupidity (stupid)", 422, 15],
+["Unutmoq, esdan chiqazmoq", "Забыть", "", 422, 15],
+["Yod olmoq", "Запомнить (выучить)", "", 422, 15],
+["Ko'rib qolmoq, payqamoq", "Замечать", "", 423, 15],
+["Bilmoq", "Знать (уметь)", "", 423, 15],
+["O'rganmoq", "Изучать", "", 424, 15],
+["Idrok (aql)", "Интеллект (ум)", "Intellect (mind)", 424, 15],
+["Tanqid qilmoq", "Критиковать", "", 425, 15],
+["Xalaqit bermoq", "Мешать", "", 425, 15],
+["Fikr (mulohaza)", "Мнение (суждение)", "Opinion (judgement)", 426, 15],
+["Xayol (tafakkur, fikrlamoq)", "Мысль (мышление, мыслить, рассуждать)", "Thought (of), idea (thinking, to reason, to think)", 426, 15],
+["Eslatmoq (esga solmoq)", "Напомнить", "", 426, 15],
+["Topqirlik (fahmli, zehni o'tkir)", "Находчивость (догадливость, сметливость)", "Resourcefulness (sharpness)", 427, 15],
+["Bilmaslik (xabardor bo'lmaslik)", "Не знать", "", 427, 15],
+["Eplayolmaslik, uddalayolmaslik", "He уметь", "Not to know how", 428, 15],
+["Rad qilmoq", "Отказать (отказывать, отказаться)", "", 428, 15],
+["Iste'dodli", "Одаренный (талантливый, способный)", "Able, clever (at) (talented, gifted)", 429, 15],
+["O'zlashtirmoq, egallamoq", "Освоить", "", 429, 15],
+["Takrorlamoq", "Повторить", "", 430, 15],
+["Xotira (esda tutmoq, es, yod, zehn)", "Память (помнить)", "Memory (to remember)", 430, 15],
+["Tekshirmoq", "Проверить", "", 430, 15],
+["Tushunmoq (aqli yetmoq)", "Понимать (сознавать)", "", 431, 15],
+["Tushunmaslik", "Не понимать", "", 431, 15],
+["Bildirmoq (xabar bermoq, ogohlantirmoq)", "Сообщить (известить, предупредить)", "", 432, 15],
+["Shubha", "Сомнение", "Doubt", 432, 15],
+["Tirishish (tirishqoq, tirishmoq, in-tilish, intilmoq)", "Старание (старательный, стараться, пытаться, стремление, стремиться)", "Aspiration (assiduous, diligent, to attempt, to try, striving, to", 433, 15],
+["Sabotli (qattiq turmoq, sabot, ma-tonat)", "Настойчивый (настоять, настойчивость)", "Persistent (to persist (in), persistence)", 433, 15],
+["Advokat (himoyachi)", "Адвокат", "Lawyer", 437, 16],
+["Amnistiya (muddatdan awal ozodlikga chiqish)", "Амнистия", "Amnesty", 437, 16],
+["Hibs", "Арест", "Arrest", 437, 16],
+["Ishonmoq (ishonch)", "Верить (вера, доверять)", "", 438, 16],
+["Pora", "Взятка", "Bribe", 438, 16],
+["Ayb, gunoh (aybdor, ayblanuvchi)", "Вина (виновный, обвиняемый)", "Fault (guilty, accused)", 438, 16],
+["O'g'ri (o'g'irlamoq, o'g'irlash,o'g'rilik)", "Вор (воровать, красть, кража)", "Thief (to thieve, to steal, theft)", 439, 16],
+["Aldamoq (aldash, yolg'on gapirmoq)", "Врать (обманывать, обман)", "", 439, 16],
+["Qo'rqitib pora olmoq, biror narsaga rozi qilmoq", "Вымогательство", "Blackmail", 440, 16],
+["Bosh, asosiy", "Главный", "Main", 440, 16],
+["Talonchilik (talamoq)", "Грабёж (грабить)", "", 440, 16],
+["Detektiv", "Детектив", "Detective", 441, 16],
+["Hujjat", "Документ", "Document", 441, 16],
+["Yoqalashish", "Драка", "Scuffle, fight", 442, 16],
+["Shikoyat (shikoyat qilmoq)", "Жалоба (жаловаться)", "Complaint (to complain (of)", 442, 16],
+["Tahqirlash (tahqirlamoq, ishlatish, zulm qilmoq)", "Издевательство (издеваться, эксплуатация, угнетения)", "Mockery (to mock (at), exploitation,", 443, 16],
+["Qonun (qonunlar majmuasi)", "Закон (кодекс)", "Law (code)", 443, 16],
+["Taqiq, man", "Запрет", "Prohibition, ban", 443, 16],
+["Himoya", "Защита", "Defense, protection", 444, 16],
+["Ustalik qilmoq, iloj qilmoq", "Изворачиваться", "To dodge", 445, 16],
+["Obro'sini to'kmoq", "Компрометировать", "To compromise", 445, 16],
+["Shaxs", "Личность", "Personality, person", 445, 16],
+["Musodara qilmoq", "Конфискация", "Confiscation", 446, 16],
+["Mahrum qilmoq", "Лишить", "", 447, 16],
+["Jazo", "Наказание", "Punishment, penalty", 447, 16],
+["Buzish", "Нарушение (нарушить, испортить)", "Infringement (to break, to spoil)", 447, 16],
+["Ayblash (ayblovchi, ayblamoq)", "Обвинение (обвинитель, обвинять)", "Accusation, charge (accuser, prosecutor, to accuse (of)", 448, 16],
+["Yuzlashtirlsh", "Очная ставка", "Confrontation", 448, 16],
+["Halok bo 'lmoq (qurbon bo'lmoq, o'ldirmoq)", "Погибнуть", "To perish", 449, 16],
+["Ushlab olmoq, tutmoq", "Поймать", "", 449, 16],
+["Shubhalanmoq (shubha, gumon)", "Подозревать (подозрение, предположение)", "To suspect (suspicion, supposition)", 449, 16],
+["Jabrlanuvchi", "Пострадавший", "Victim", 450, 16],
+["Jinoyat (jinoyatchi)", "Преступление (преступник, уголовник)", "Crime (criminal)", 450, 16],
+["Hukm", "Приговор (указ)", "Verdict (decree)", 450, 16],
+["Prokuror", "Прокурор", "Public prosecutor", 451, 16],
+["Huquq", "Право", "Right", 451, 16],
+["Qarshi (norozilik)", "Против (протест)", "", 451, 16],
+["Qaror", "Решение (постановление)", "Decision (resolution)", 452, 16],
+["Guvoh", "Свидетель", "Witness", 453, 16],
+["Sud", "Суд", "Court", 453, 16],
+["Qamoq", "Тюрьма", "Prison", 453, 16],
+["Qochib ketmoq", "Убежать", "To run away, to escape", 454, 16],
+["Jarima", "Штраф", "Penalty", 454, 16],
+["Yurist, huquqshunos", "Юрист", "Lawyer", 455, 16],
+["Bezori", "Хулиган", "Hooligan", 455, 16],
+["Militsiya (militsioner)", "Милиция (милиционер)", "Militia (militiaman)", 455, 16],
+["Isbot", "Доказательство", "Proof, evidence", 456, 16],
+["Fakt (dalil, alibi)", "Факт (аргумент, алиби)", "Fact (dalil, alibi)", 456, 16],
+["O’ldirmoq", "Убить", "To murder, to kill", 457, 16],
+["Avstraliya", "Австралия", "Australia", 459, 17],
+["Avstriya", "Австрия", "Austria", 459, 17],
+["Ozarbayjon", "Азербайджан", "Azerbaijan", 459, 17],
+["Osiyo", "Азия", "Asia", 460, 17],
+["Albaniya", "Албания", "Albania", 460, 17],
+["Amerika", "Америка", "America", 461, 17],
+["Angliya", "Англия", "England", 461, 17],
+["Argentina", "Аргентина", "Argentina", 461, 17],
+["Armaniston", "Армения", "Armenia", 462, 17],
+["Belarus", "Беларусь", "Byelorussia", 463, 17],
+["Bolgariya", "Болгария", "Bulgaria", 463, 17],
+["Vengriya", "Венгрия", "Hungary", 463, 17],
+["Sharq", "Восток", "East", 464, 17],
+["Vetnam", "Вьетнам", "Vietnam", 464, 17],
+["Olmoniya", "Германия", "Germany", 465, 17],
+["Hollandiya", "Голландия", "Holland", 465, 17],
+["Gretsiya", "Греция", "Greece", 465, 17],
+["Gurjiston", "Грузия", "Georgia", 466, 17],
+["Daniya", "Дания", "Denmark", 466, 17],
+["Ovro'po", "Европа", "Europe", 467, 17],
+["Misr", "Египет", "Egypt", 467, 17],
+["G'arb", "Запад", "West", 467, 17],
+["Isroil", "Израиль", "Israel", 468, 17],
+["Hindiston", "Индия", "India", 468, 17],
+["Italiya", "Италия", "Italy", 469, 17],
+["Ispaniya", "Испания", "Spain", 469, 17],
+["Qozog'iston", "Казахстан", "Kazakhstan", 469, 17],
+["Kanada", "Канада", "Canada", 470, 17],
+["Xitoy", "Китай", "China", 470, 17],
+["Koreya", "Корея", "Korea", 471, 17],
+["Qirg'iziston", "Кыргызстан", "Kyrghyzstan", 471, 17],
+["Latviya", "Латвия", "Latvia", 471, 17],
+["Iitva", "Литва", "Lithuania", 472, 17],
+["Meksika", "Мексика", "Mexico", 472, 17],
+["Moldova", "Молдова", "Moldova", 473, 17],
+["Norvegiya", "Норвегия", "Norway", 473, 17],
+["Polsha", "Польша", "Poland", 473, 17],
+["Rossiya", "Россия", "Russia", 474, 17],
+["Ruminiya", "Румыния", "Romania", 474, 17],
+["Shimol", "Север", "North", 476, 17],
+["Sibir", "Сибирь", "Siberia", 476, 17],
+["Tojikiston", "Таджикистан", "Tajikistan", 476, 17],
+["Tatariston", "Татарстан", "Tatarstan", 477, 17],
+["Turkmaniston", "Туркмения", "Turkmenistan", 477, 17],
+["Turkiya", "Турция", "Turkey", 479, 17],
+["O'zbekiston", "Узбекистан", "Uzbekistan", 479, 17],
+["Ukraina", "Украина", "Ukraine", 479, 17],
+["Finlyandiya", "Финляндия", "Finland", 480, 17],
+["Fransiya", "Франция", "France", 480, 17],
+["Chexiya", "Чехия", "Czechia", 481, 17],
+["Shveytsariya", "Швейцария", "Switzerland", 481, 17],
+["Shvetsiya", "Швеция", "Sweden", 481, 17],
+["Estoniya", "Эстония", "Estonia", 482, 17],
+["Janub", "Юг", "South", 482, 17],
+["Yaponiya", "Япония", "Japan", 484, 17],
+["Andijon", "Андижан", "Andizhan", 484, 17],
+["Buxoro", "Бухара", "Bukhara", 484, 17],
+["Qarshi", "Карши", "Karshi", 485, 17],
+["Qo'qon", "Коканд", "Kokand", 485, 17],
+["Samarqand", "Самарканд", "Samarkand", 486, 17],
+["Toshkent", "Ташкент", "Tashkent", 486, 17],
+["Termiz", "Термез", "Termez", 486, 17],
+["Farg’ona", "Фергана", "Ferghana", 487, 17],
+["Baku", "Баку", "Baku", 487, 17],
+["Vilnus", "Вильнюс", "Vilnius", 488, 17],
+["Kiyev", "Киев", "Kiev", 488, 17],
+["Kishinev", "Кишинев", "Kishinev", 489, 17],
+["Minsk", "Минск", "Minsk", 489, 17],
+["Moskva", "Москва", "Moscow", 490, 17],
+["Riga", "Рига", "Riga", 490, 17],
+["Tallin", "Таллин", "Tallin", 490, 17],
+["Dushanbe", "Душанбе", "Dushanbe", 491, 17],
+["Hokimiyat", "Власть", "Authority", 493, 18],
+["Saylov", "Выборы", "The election", 493, 18],
+["Boshliq", "Глава", "Head", 493, 18],
+["Davlat", "Государство", "State", 494, 18],
+["Chegara", "Граница", "Frontier, border", 494, 18],
+["Demokratiya", "Демократия, автономия, независимость, cуверенитет", "Democracy, autonomy, independence,", 495, 18],
+["Chet el", "Иностранный", "Foreign", 495, 18],
+["Vazir", "Министр", "Minister", 495, 18],
+["Milliy", "Национальный", "National", 496, 18],
+["Parlament", "Парламент", "Parliament", 496, 18],
+["Hukumat", "Правительство", "Government", 497, 18],
+["Rais", "Председатель", "Chairman", 497, 18],
+["Prezident", "Президент", "President", 498, 18],
+["Bosh vazir", "Премьер-министр", "Prime minister", 498, 18],
+["Rahbar (boshqarmoq, idora qilmoq)", "Руководить, править (руководитель, правление)", "", 498, 18],
+["Mamlakat", "Страна", "Country", 500, 18],
+["Farm on", "Указ", "Decree, edict", 500, 18],
+["Muovin (o'rinni bosmoq)", "Заместитель (замещать)", "Deputy, assistant (to replace)", 500, 18],
+["Siyosat", "Политика", "Policy", 501, 18],
+["Xalq", "Народ", "People", 501, 18],
+["Respublika", "Республика", "Republic", 502, 18],
+["Prezidium", "Президиум", "Presidium", 502, 18],
+["Uyushma", "Ассоциация", "Association", 502, 18],
+["Majlis, kengash", "Заседание, собрание, конференция, пленум", "Session, sitting, assembly, meeting, conference, plenum", 503, 18],
+["Qo'mita (byuro, partiya)", "Комитет (бюро, партия)", "Committee (bureau, party)", 504, 18],
+["Xalqaro", "Международный", "International", 504, 18],
+["Tinchlik", "Мир", "Peace", 504, 18],
+["Ahvol (vaziyat, holat, sharoit)", "Обстановка (ситуация, положение, условие)", "Situation (condition)", 505, 18],
+["Jamiyat", "Общество", "Society", 505, 18],
+["Simpozium", "Симпозиум", "Symposium", 505, 18],
+["Syezd, qurultoy", "Съезд", "Congress", 506, 18],
+["Munozaralar (bahslar)", "Дебаты (дискуссия, диспут)", "Debate (discussion)", 506, 18],
+["Ta’minlamoq (ta’minot)", "Обеспечить (обеспечение)", "", 506, 18],
+["Deputat", "Депутат", "Deputy", 507, 18],
+["Aviatsiya", "Авиация", "Aviation", 509, 19],
+["Armiya (qo'shin)", "Армия (войска, войско)", "Army (troops, force(s)", 509, 19],
+["Jangchi (harbiy, askar)", "Боец (воин, военный, солдат)", "Fighter (warrior, military, soldier)", 509, 19],
+["Bomba (aviatsiya bombasi)", "Бомба (авиационная)", "Bomb (aviation)", 510, 19],
+["Vertolyot", "Вертолет", "Helicopter", 510, 19],
+["Portlash (bomba)", "Взрыв (бомба)", "Explosion (bomb)", 511, 19],
+["Qurollantirish, qurol-yaroq", "Вооружение", "Arms, armaments", 511, 19],
+["General", "Генерал", "General", 511, 19],
+["Dushman (yov)", "Враг (неприятель, противник)", "Enemy", 512, 19],
+["Qahramonlik (jasurlik, mardlik)", "Героизм (храбрость, смелость, подвиг)", "Heroism (bravery,  boldness,   feat)", 512, 19],
+["Mudofaa (himoya)", "Оборона (защита)", "Defense (protection)", 513, 19],
+["Komandir (qo'mondonlik, komandirlik qilish)", "Командир (командовать)", "Commander (to command)", 513, 19],
+["Marshal", "Маршал", "Marshal", 513, 19],
+["Medal", "Медаль", "Medal", 514, 19],
+["Mina", "Мина", "Mine", 514, 19],
+["Dengizchi", "Моряк", "Seaman, sailor", 515, 19],
+["Terrorchilik", "Терроризм", "Terrorism", 515, 19],
+["Hujum (ataka, qattiq hujum)", "Нападение (атака, штурм)", "Attack (assault)", 515, 19],
+["Orden", "Орден", "Order, award", 516, 19],
+["Qurol", "Оружие", "Arms, weapon", 516, 19],
+["Zobit", "Офицер", "Officer", 518, 19],
+["Parad", "Парад", "Parade, review", 518, 19],
+["Bo'ysunmoq", "Подчиняться", "", 518, 19],
+["Xoin", "Изменник", "Traitor, betrayer", 519, 19],
+["O'q", "Пуля (патрон)", "Bullet (cartridge)", 519, 19],
+["Yakson qilmoq", "Разгромить (уничтожить)", "", 520, 19],
+["Jarohat (yaralanish)", "Рана (ранение)", "Wound (wounding)", 520, 19],
+["Sir (maxfiy)", "Секрет (тайна)", "Secret (mystery)", 520, 19],
+["Tank", "Танк", "Tank", 521, 19],
+["Qo'rqoq (qo'rqmoq)", "Трус (бояться)", "Coward (to be afraid of)", 521, 19],
+["Xavf, qo'rqitish", "Угроза", "Threat, menace", 523, 19],
+["Buzmoq (yo'q qilmoq)", "Разрушить (разрушение)", "", 523, 19],
+["Yadroviy (atom)", "Ядерный (атомный)", "Nuclear (atomic)", 524, 19],
+["Urush", "Война", "War", 524, 19],
+["Jang", "Бой (битва, сражение)", "Battle (fight)", 524, 19],
+["Vatanparvar", "Патриот", "Patriot", 525, 19],
+["Qurolsizlantirish", "Разоружение", "Disarmament", 525, 19],
+["Tugatmoq, yo'qotmoq (bekor qilmoq)", "Ликвидировать (отменить)", "", 525, 19],
+["Aloqa (bog'lanish)", "Связь (связаться)", "Communication, connection (to communicate)", 526, 19],
+["Josus, shpion", "Предатель (шпион)", "Traitor (spy)", 526, 19],
+["Muallif", "Автор", "Author", 528, 20],
+["Taassurot", "Впечатление", "Impression", 528, 20],
+["Balet", "Балет", "Ballet", 528, 20],
+["Ko'rgazma (ekspozitsiya)", "Выставка (экспозиция)", "Exhibition (exposition)", 529, 20],
+["Tomosha (teatr)", "Представление (театр)", "Performance (theatre)", 529, 20],
+["Zavq (zavq olish, ilhom)", "Восторг (восхищение, воодушевление)", "Delight (admiration, enthusiasm)", 531, 20],
+["Gastrol", "Гастроли", "Tours, performances", 531, 20],
+["Dekoratsiya", "Декорация", "Scenery, set", 531, 20],
+["Ajoyib (juda yaxshi)", "Замечательный (отличный)", "Remarkable, wonderful (excellent)", 532, 20],
+["Nashr (bosmoq)", "Издание (печатать)", "Publication, edition (to print)", 532, 20],
+["San'at", "Искусство", "Art", 533, 20],
+["Masxaraboz, qiziqchi", "Клоун", "Clown", 533, 20],
+["Komediya", "Комедия", "Comedy", 534, 20],
+["Bastakor", "Композитор", "Composer", 534, 20],
+["Tanlov", "Конкурс", "Competition", 535, 20],
+["Musiqa", "Музыка", "Music", 535, 20],
+["Ashula aytmoq (opera)", "Петь (опера)", "", 535, 20],
+["Ashula", "Песня", "Song", 536, 20],
+["Yozuvchi", "Писатель", "Writer", 536, 20],
+["Pianino (royal)", "Пианино (пианист, рояль)", "Piano (pianist, grand piano)", 537, 20],
+["Portret", "Портрет", "Portrait", 537, 20],
+["She'riyat", "Поэзия", "Poetry", 537, 20],
+["Ertak", "Сказка", "Fairy tale", 538, 20],
+["Spektakl", "Спектакль", "Performance, matinee, show", 539, 20],
+["Sahna", "Сцена", "Stage", 539, 20],
+["Antik", "Античный (дверний)", "Ancient", 539, 20],
+["Madaniyat", "Культура", "Culture", 540, 20],
+["Qishloq", "Деревня (село)", "Village", 542, 21],
+["Don (urug')", "Зерно (семя)", "Grain (seed, corn)", 542, 21],
+["Kovlamoq (qazimoq)", "Копать (рыть)", "", 542, 21],
+["Yem (yem bermoq, boqish, boquvchi)", "Корм (кормить, кормилец)", "Forage (to feed,   bread-winner)", 543, 21],
+["Dehqon", "Крестьянин", "Peasant", 543, 21],
+["Kurak, belkurak", "Лопата", "Spade, shovel", 544, 21],
+["Cho'pon", "Пастух (чабан)", "Herder, herdsman (shepherd)", 544, 21],
+["Xo’roz", "Петух", "Rooster, cock", 545, 21],
+["Dala", "Поле", "Field", 545, 21],
+["Suv quymoq, sug'orish", "Поливать", "To pour (on), to water", 546, 21],
+["O'tkazmoq", "Сажать", "", 547, 21],
+["Urug' qadamoq, sepmoq", "Сеять", "", 547, 21],
+["Yig'ib olmoq (terib olmoq)", "Собрать (убрать)", "", 548, 21],
+["Traktor", "Трактор", "Tractor", 548, 21],
+["Bolta", "Топор", "Axe", 548, 21],
+["Hosil", "Урожай", "Crop, harvest", 549, 21],
+["Xo'jalik (ferma)", "Хозяйство (ферма)", "Farming, agriculture (farm)", 549, 21],
+["Ko'paytirish (ko'paytirmoq)", "Размножение (размножать, увеличить)", "Reproduction (to multiply, to increase)", 550, 21],
+["Mol (qora mol)", "Скот", "Cattle, live-stock", 550, 21],
+["Poda", "Стадо", "Herd; flock", 550, 21],
+["Pishgan", "Зрелый", "Ripe, mature", 551, 21]
+];
+
+// Hamma so'zlar bitta ro'yxatda: kitob lug'ati + avvalgi RSL ro'yxati (takrorlanmasa) + jamoa qo'shgan boshqa so'zlar
+const mainPart = s => (s || "").replace(/\s*\(.*$/, "").replace(/[,;\s]+$/, "").trim() || s;
+const WORDS = [];
+{
+  const have = new Set();
+  for (const [uz, ru, en, p, t] of DICT){
+    const label = mainPart(uz);
+    if (have.has(label.toLowerCase())) continue;
+    have.add(label.toLowerCase());
+    WORDS.push({ label, uz, ru, en, p, t, tr: { uz: label, ru: mainPart(ru), en: mainPart(en) } });
+  }
+  for (const [uz, ru, en] of RSL){
+    if (have.has(uz.toLowerCase())) continue;
+    have.add(uz.toLowerCase());
+    WORDS.push({ label: uz, uz, ru, en, p: 0, t: "rsl", tr: { uz, ru, en } });
+  }
 }
+const WORD_BY_LABEL = new Map(WORDS.map(w => [w.label.toLowerCase(), w]));
+$("rslTheme").innerHTML = `<option value="all">Barcha mavzular (${WORDS.length} so'z)</option>` +
+  `<option value="done">✓ Faqat o'rgatilganlar</option><option value="todo">Hali o'rgatilmaganlar</option>` +
+  THEMES.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join("") +
+  `<option value="rsl">Rus imo-ishora tili (qo'shimcha)</option><option value="team">Jamoa qo'shgan boshqa so'zlar</option>`;
+const stsUrl = ru => "https://www.spreadthesign.com/ru.ru/search/?q=" + encodeURIComponent(ru) + "&cls=2";
+let rslRec = "";
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+function allWords(){
+  // Jamoa qo'shgan, lekin lug'atda yo'q so'zlar ham ko'rinsin
+  const extra = Object.keys(LIB).filter(l => !WORD_BY_LABEL.has(l.toLowerCase()))
+    .map(l => ({ label: l, uz: l, ru: LIB[l].tr.ru || "", en: LIB[l].tr.en || "", p: 0, t: "team", tr: LIB[l].tr }));
+  return WORDS.concat(extra);
+}
+function renderRsl(){
+  const q = ($("rslSearch").value || "").trim().toLowerCase(), th = $("rslTheme").value;
+  let list = allWords();
+  // Qidiruvda aniq mos kelgan so'z birinchi, keyin shu bilan boshlanadiganlar, keyin qolganlari
+  if (q){
+    const rank = w => { const l = w.label.toLowerCase(), u = w.uz.toLowerCase(), r = mainPart(w.ru).toLowerCase(), e = mainPart(w.en).toLowerCase();
+      return (l === q || r === q || e === q) ? 0 : (l.startsWith(q) || u.startsWith(q) || r.startsWith(q) || e.startsWith(q)) ? 1 : 2; };
+    list = list.map((w, i) => [rank(w), i, w]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  }
+  let done = 0, shown = 0, matched = 0, html = "";
+  for (const w of list){
+    const o = LIB[w.label], n = o ? o.s.length + o.m.length : 0;
+    if (n) done++;
+    if (th === "done" && !n) continue;
+    if (th === "todo" && n) continue;
+    if (th !== "all" && th !== "done" && th !== "todo" && String(w.t) !== th) continue;
+    if (q && !(w.uz + " " + w.ru + " " + w.en).toLowerCase().includes(q)) continue;
+    matched++;
+    if (shown >= 120) continue;
+    shown++;
+    const st = !n ? "hali o'rgatilmagan" : (o.m.length ? `✓ ${o.m.length} harakatli` : "") + (o.m.length && o.s.length ? " + " : "") + (o.s.length ? "✓ qotgan" : "");
+    const theme = typeof w.t === "number" ? `<small class="th">${w.t + 1}</small>` : "";
+    html += `<li class="${n ? "done" : ""}"><div><b>${esc(w.uz)}</b>${theme}<small style="display:block">${esc(w.ru)}${w.en ? " · " + esc(w.en) : ""} · ${st}</small></div>` +
+      `<span style="display:flex;gap:6px">` +
+      (w.p ? `<button class="bk" data-book="${esc(w.label)}" title="Kitobdagi ${w.p}-sahifa">📖 ${w.p}</button>` : "") +
+      `<a href="${stsUrl(mainPart(w.ru) || w.uz)}" target="_blank" rel="noopener" title="Spreadthesign videosi (rus imo-ishora tili)">▶</a></span>` +
+      `<button data-rec="${esc(w.label)}" class="${rslRec === w.label ? "recording" : ""}">${rslRec === w.label ? "Yozilmoqda…" : "● Yozib olish"}</button></li>`;
+  }
+  if (matched > shown) html += `<li><small>Yana ${matched - shown} ta so'z bor — qidiruv yoki mavzu bilan toraytiring.</small></li>`;
+  $("rslList").innerHTML = html || `<li><small>Hech narsa topilmadi</small></li>`;
+  $("rslProgress").textContent = `${done} / ${list.length} ta so'z o'rgatilgan`;
+}
+$("rslTheme").onchange = renderRsl;
 $("rslSearch").oninput = renderRsl;
+
+// ---------- 📖 Kitob: PDF foydalanuvchining kompyuteridan, faqat shu brauzerda saqlanadi ----------
+// pdf.js kutubxonasi kerak bo'lganda yuklanadi. Kitob saytga yoki bazaga yuklanmaydi.
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+let pdfDoc = null, bookPageNo = 1, bookLabel = "", pendingBook = "", bookRender = null, pdfMod = null;
+async function pdfLib(){
+  if (pdfMod) return pdfMod;
+  const m = await import(PDFJS + "pdf.min.mjs");
+  // Worker boshqa saytdan to'g'ridan-to'g'ri ishga tushmaydi, shuning uchun matnini olib, mahalliy (blob) qilib beramiz
+  try {
+    const code = await (await fetch(PDFJS + "pdf.worker.min.mjs")).text();
+    m.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+  } catch(e){ m.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs"; }
+  return pdfMod = m;
+}
+function idb(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("koprik", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("files");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k){ const db = await idb(); return new Promise((res, rej) => { const q = db.transaction("files").objectStore("files").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbPut(k, v){ const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("files", "readwrite"); t.objectStore("files").put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+async function openDoc(buf){
+  const lib = await pdfLib();
+  pdfDoc = await lib.getDocument({ data: new Uint8Array(buf).slice() }).promise;
+  $("bookEmpty").hidden = true; $("bookView").hidden = false;
+  $("bookStatus").textContent = pdfDoc.numPages === 551 ? "" : `Diqqat: bu PDF'da ${pdfDoc.numPages} sahifa bor, lug'at esa 551 sahifali kitobga moslangan — sahifalar to'g'ri kelmasligi mumkin.`;
+}
+async function ensureBook(){
+  if (pdfDoc) return true;
+  try {
+    const buf = await idbGet("book");
+    if (buf){ $("bookStatus").textContent = "Kitob ochilmoqda…"; await openDoc(buf); return true; }
+  } catch(e) {}
+  return false;
+}
+async function renderBookPage(){
+  if (!pdfDoc) return;
+  bookPageNo = Math.min(Math.max(1, bookPageNo), pdfDoc.numPages);
+  $("bookPage").textContent = `${bookPageNo} / ${pdfDoc.numPages}`;
+  const page = await pdfDoc.getPage(bookPageNo);
+  const w = ($("bookBox").clientWidth || 600) * (window.devicePixelRatio || 1);
+  const vp = page.getViewport({ scale: w / page.getViewport({ scale: 1 }).width });
+  const c = $("bookCanvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  if (bookRender) { try { bookRender.cancel(); } catch(e) {} }
+  bookRender = page.render({ canvasContext: c.getContext("2d"), viewport: vp });
+  try { await bookRender.promise; } catch(e) {}
+  $("bookBox").scrollTop = 0;
+}
+function renderBookBtn(){
+  const busy = rslRec && rslRec === bookLabel;
+  $("bookRec").textContent = busy ? "Yozilmoqda…" : "● Shu so'zni yozib olish";
+  $("bookRec").classList.toggle("listening", !!busy);
+  $("bookRec").disabled = !bookLabel;
+}
+async function openBook(label){
+  const w = wordInfo(label);
+  bookLabel = w.label;
+  $("bookWord").textContent = w.uz + (w.ru ? " — " + w.ru : "");
+  renderBookBtn();
+  if (!(await ensureBook())){
+    pendingBook = label;
+    $("bookEmpty").hidden = false; $("bookView").hidden = true;
+    $("bookStatus").textContent = `"${w.uz}" ishorasini ko'rish uchun avval kitob PDF faylini tanlang (bir marta).`;
+    $("bookCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  bookPageNo = w.p || bookPageNo;
+  $("bookCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  await renderBookPage();
+}
+$("bookFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  $("bookStatus").textContent = "Kitob ochilmoqda…";
+  try {
+    const buf = await f.arrayBuffer();
+    try { await idbPut("book", buf); } catch(err) {}          // keyingi safar qayta tanlash shart emas
+    await openDoc(buf);
+    if (pendingBook){ const l = pendingBook; pendingBook = ""; await openBook(l); }
+    else { bookPageNo = 1; await renderBookPage(); }
+  } catch(err){ console.error(err); $("bookStatus").textContent = "PDF'ni ochib bo'lmadi. Internet bormi va fayl to'g'rimi, tekshiring."; }
+};
+$("bookPrev").onclick = () => { bookPageNo--; renderBookPage(); };
+$("bookNext").onclick = () => { bookPageNo++; renderBookPage(); };
+$("bookRec").onclick = () => { if (bookLabel) recordWord(bookLabel, $("bookStatus")); };
+$("bookChange").onclick = () => { $("bookEmpty").hidden = false; };
+// Kitob avval saqlangan bo'lsa, xabar beramiz (ochish birinchi "📖" bosilganda)
+idbGet("book").then(b => { if (b && !pdfDoc) $("bookStatus").textContent = "📖 Kitob shu brauzerda saqlangan. Lug'atdagi so'z yonidagi \"📖\" tugmasini bosing."; }).catch(() => {});
+renderBookBtn();
+
+// ---------- Rasmdan qotgan ishora qo'shish ----------
+// Brauzerdagi MediaPipe modeli rasmdagi qo'llarni topadi; har bir rasmdan bir nechta namuna yasaladi
+$("imgWord").innerHTML = `<option value="other">➕ Boshqa so'z…</option>` +
+  THEMES.map((n, ti) => `<optgroup label="${ti + 1}. ${esc(n)}">` + WORDS.filter(w => w.t === ti).map(w => `<option value="${esc(w.label)}">${esc(w.uz)} — ${esc(w.ru)}</option>`).join("") + "</optgroup>").join("") +
+  `<optgroup label="Rus imo-ishora tili">` + WORDS.filter(w => w.t === "rsl").map(w => `<option value="${esc(w.label)}">${esc(w.uz)} — ${esc(w.ru)}</option>`).join("") + "</optgroup>";
+$("imgWord").value = WORDS[0].label;
+$("imgWord").onchange = () => { $("imgOther").hidden = $("imgWord").value !== "other"; };
+let imgLandmarker = null, imgResults = [];
+async function getImgLandmarker(){
+  if (imgLandmarker) return imgLandmarker;
+  const fs = await getFileset();
+  const opts = dl => ({ baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate:dl }, runningMode:"IMAGE", numHands:2 });
+  try { imgLandmarker = await HandLandmarker.createFromOptions(fs, opts("GPU")); }
+  catch(e){ imgLandmarker = await HandLandmarker.createFromOptions(fs, opts("CPU")); }
+  return imgLandmarker;
+}
+const loadImg = file => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+function drawImgHands(im, hands){
+  const c = document.createElement("canvas"), k = Math.min(1, 480 / Math.max(im.width, im.height));
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height);
+  hands.forEach((h, n) => {
+    x.lineWidth = 3; x.strokeStyle = n ? "#3fd0ff" : "#ffc531";
+    for (const [a, b] of CONN){ x.beginPath(); x.moveTo(h.lm[a].x * c.width, h.lm[a].y * c.height); x.lineTo(h.lm[b].x * c.width, h.lm[b].y * c.height); x.stroke(); }
+    x.fillStyle = "#2f4cff"; for (const p of h.lm){ x.beginPath(); x.arc(p.x * c.width, p.y * c.height, 3, 0, Math.PI * 2); x.fill(); }
+  });
+  return c;
+}
+$("imgFiles").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length) return;
+  $("imgStatus").textContent = "Model yuklanmoqda va rasmlar tekshirilmoqda…";
+  try { await getImgLandmarker(); } catch(err){ $("imgStatus").textContent = "Modelni yuklab bo'lmadi. Internetni tekshiring."; return; }
+  for (const f of files){
+    const fig = document.createElement("figure"), cap = document.createElement("figcaption");
+    try {
+      const im = await loadImg(f);
+      const res = imgLandmarker.detect(im);
+      const hands = (res.landmarks || []).map((lm, i) => ({ lm, handed: res.handednesses?.[i]?.[0]?.categoryName }));
+      fig.append(drawImgHands(im, hands));
+      URL.revokeObjectURL(im.src);
+      if (hands.length){ imgResults.push({ name: f.name, hands }); cap.textContent = `✓ ${hands.length === 2 ? "ikki qo'l" : "bir qo'l"} topildi`; cap.className = "ok"; }
+      else { cap.textContent = "✗ qo'l topilmadi"; cap.className = "bad"; }
+    } catch(err){ cap.textContent = "✗ rasmni ochib bo'lmadi"; cap.className = "bad"; }
+    fig.append(cap); $("imgPrev").append(fig);
+  }
+  $("imgAdd").disabled = !imgResults.length;
+  $("imgStatus").textContent = imgResults.length ? `${imgResults.length} ta rasmda qo'l topildi. So'zni tekshirib, "Qo'shish"ni bosing.` : "Hech bir rasmda qo'l topilmadi. Qo'l aniq ko'ringan boshqa rasm tanlang.";
+};
+$("imgClear").onclick = () => { imgResults = []; $("imgPrev").innerHTML = ""; $("imgAdd").disabled = true; $("imgStatus").textContent = ""; };
+// Bitta rasmdan bir nechta namuna: asl + mayda tebranishlar (tanish ishonchli bo'lishi uchun kamida 5 ta qo'shni kerak)
+const jitter = (v, amt) => v.map((x, i) => (v.length === 87 && i >= 84) ? x : r3(x + (Math.random() - 0.5) * 2 * amt));
+$("imgAdd").onclick = async () => {
+  let label, tr;
+  if ($("imgWord").value === "other"){
+    label = $("imgOther").value.trim(); tr = {};
+    if (!label){ $("imgStatus").textContent = "Yangi so'z nomini yozing."; return; }
+  } else { const w = wordInfo($("imgWord").value); label = w.label; tr = w.tr; }
+  const data = [];
+  for (const r of imgResults){
+    let bases;
+    if (r.hands.length >= 2){
+      const [a, b] = r.hands[0].lm[0].x <= r.hands[1].lm[0].x ? [r.hands[0].lm, r.hands[1].lm] : [r.hands[1].lm, r.hands[0].lm];
+      bases = [staticVec2(a, b)];
+    } else {
+      // Rasmda qaysi qo'l ekanini aniq bilib bo'lmaydi (ko'zgu/oddiy rasm), shuning uchun ikkala variant ham saqlanadi
+      bases = [normalize(r.hands[0].lm, "Right").map(r3), normalize(r.hands[0].lm, "Left").map(r3)];
+    }
+    for (const v of bases){ data.push(v); for (let k = 0; k < 5; k++) data.push(jitter(v, 0.04)); }
+  }
+  const row = { label, kind: "s", tr, author: cloud.name || "", data };
+  $("imgAdd").disabled = true;
+  if (cloudCanWrite()){
+    $("imgStatus").textContent = `"${label}" jamoa bazasiga yuborilmoqda…`;
+    try { await cloudAdd([row]); $("imgStatus").textContent = `✓ "${label}" ${imgResults.length} ta rasmdan jamoa bazasiga qo'shildi ☁. Endi kamerada sinab ko'ring.`; }
+    catch(err){ saveLocal(row); $("imgStatus").textContent = `Bazaga yuborib bo'lmadi (${err.message}). "${label}" shu kompyuterga saqlandi.`; }
+  } else { saveLocal(row); $("imgStatus").textContent = `✓ "${label}" ${imgResults.length} ta rasmdan qo'shildi. Endi kamerada sinab ko'ring.`; }
+  imgResults = []; $("imgPrev").innerHTML = "";
+};
 $("rslList").addEventListener("click", e => {
-  const b = e.target.closest("button[data-i]"); if (!b) return;
-  const i = +b.dataset.i, [uz, ru, en] = RSL[i];
-  if (startRecording(uz, { uz, ru, en }, $("rslStatus"), () => { rslRec = -1; renderRsl(); })){ rslRec = i; renderRsl(); }
+  const bk = e.target.closest("button[data-book]");
+  if (bk){ openBook(bk.dataset.book); return; }
+  const b = e.target.closest("button[data-rec]"); if (!b) return;
+  recordWord(b.dataset.rec, $("rslStatus"));
 });
+function wordInfo(label){
+  return WORD_BY_LABEL.get(label.toLowerCase()) || { label, uz: label, ru: "", en: "", p: 0, tr: (LIB[label] && LIB[label].tr) || {} };
+}
+function recordWord(label, statusEl){
+  const w = wordInfo(label);
+  if (startRecording(w.label, w.tr, statusEl, () => { rslRec = ""; renderRsl(); renderBookBtn(); })){ rslRec = w.label; renderRsl(); renderBookBtn(); }
+}
 
 // ---------- MediaPipe va kamera ----------
 let landmarker = null;
@@ -1092,7 +2588,7 @@ function draw(slots){
 }
 // Ikki qo'lni kadrdan kadrga kuzatish: har bir qo'l oldingi kadrdagi o'z bilagiga eng yaqin joyda bo'ladi
 let tracks = [null, null], trackSeen = [0, 0], lastHandAt = 0, mbuf = [], lastMotionEval = 0, motionCooldown = 0, showUntil = 0;
-let seg = null, noiseEst = 0.02, lastTwo = { label: null, t: 0 };
+let seg = null, appearAt = 0, noiseEst = 0.02, lastTwo = { label: null, t: 0 };
 function assignTracks(hands, now){
   for (let k = 0; k < 2; k++) if (tracks[k] && now - trackSeen[k] > 500) tracks[k] = null;
   const out = [null, null], c = (h, t) => t ? d(h.lm[0], t) : 0.25;
@@ -1140,7 +2636,7 @@ function loop(){
     let item = null, source = "Qo'l topilmadi", ruleId = null;
     if (present.length){
       // Qo'l kadrdan chiqib, qayta paydo bo'ldi: "sakrash"ni harakat deb hisoblamaslik uchun yangidan boshlaymiz
-      if (now - lastHandAt > 300){ mbuf = []; seg = null; }
+      if (now - lastHandAt > 300){ mbuf = []; seg = null; appearAt = now; }
       lastHandAt = now; mbuf.push({ t: now, h: slots.map(h => h ? h.lm : null) });
     }
     mbuf = mbuf.filter(x => now - x.t < 4300);
@@ -1155,7 +2651,8 @@ function loop(){
     // Titrash darajasi faqat qo'l tinch turganda o'rganiladi; sezish chegarasi 0.05–0.10 oralig'ida qoladi
     const eOn = Math.min(0.1, Math.max(0.05, noiseEst * 2.5)), eOff = eOn * 0.7;
     if (e && !seg && e < eOn) noiseEst = e < noiseEst ? noiseEst * 0.9 + e * 0.1 : noiseEst * 0.98 + e * 0.02;
-    if (lm && !recording && e > eOn){ if (!seg) seg = { start: now - 250, lastMove: now }; }
+    // Qo'l kadrga endi kirdi: birinchi 0.3 s ni (qo'lni joyiga keltirish) harakatli ishora deb hisoblamaymiz
+    if (lm && !recording && e > eOn && now - appearAt > 300){ if (!seg) seg = { start: now - 250, lastMove: now }; }
     if (seg && e > eOff) seg.lastMove = now;
     if (seg && !recording){
       const ended = now - seg.lastMove > 350, tooLong = now - seg.start > 4200;
@@ -1187,6 +2684,8 @@ function loop(){
       const [a, b] = present[0].lm[0].x <= present[1].lm[0].x ? [present[0].lm, present[1].lm] : [present[1].lm, present[0].lm];
       const c2 = knn(staticVec2(a, b));
       if (c2){ item = { t:"custom", label:c2 }; source = "O'rgatilgan ishora (ikki qo'l)"; lastTwo = { label: c2, t: now }; }
+      // Bu kadrda ishonch yetmadi, lekin yaqinda tanilgan edi: bir qo'lli taxminga o'tib ketmaymiz
+      else if (lastTwo.label && now - lastTwo.t < 350){ item = { t:"custom", label: lastTwo.label }; source = "O'rgatilgan ishora (ikki qo'l)"; }
     } else if (lastTwo.label && now - lastTwo.t < 350){
       // Ikkinchi qo'l bir lahzaga yo'qoldi (kamera uni bir-ikki kadr ko'rmay qoldi): oxirgi natijani saqlab turamiz
       item = { t:"custom", label: lastTwo.label }; source = "O'rgatilgan ishora (ikki qo'l)";
