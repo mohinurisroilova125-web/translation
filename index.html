@@ -259,6 +259,28 @@ label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .wl li.empty{color:var(--mute)}
 .wl button{min-height:44px;flex:none}
 button.danger.armed{background:var(--red);color:#fff;border-color:var(--red)}
+
+/* Premium muloqot */
+.bridgeOnly{display:none!important}
+body:has(#bridgeNote:not([hidden])) .bridgeOnly{display:flex!important}
+html:not(.admin-on) #colMain > .card:first-child{grid-row:span 6}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding:4px}
+.chatEmpty{color:var(--mute);margin:0}
+.msg{max-width:88%;padding:12px 16px;border-radius:20px;display:flex;flex-direction:column;gap:4px}
+.msg p{margin:0;font-size:clamp(20px,2.2vw,26px);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.msg small{font-size:13px;font-weight:700;opacity:.8}
+.msg.deaf{align-self:flex-start;background:#13302B;border:1.5px solid var(--sage);border-bottom-left-radius:6px}
+.msg.deaf small{color:var(--sage)}
+.msg.blind{align-self:flex-end;background:#2A2210;border:1.5px solid var(--gold);border-bottom-right-radius:6px}
+.msg.blind small{color:var(--gold)}
+.macts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.macts button{min-height:36px;padding:0 10px;font-size:13px;border-radius:10px;border-width:1px}
+.tline{font-size:15px;color:var(--mute)}
+.heard.ping{animation:ping 1.2s}
+@keyframes ping{0%,40%{border-color:var(--gold);box-shadow:0 0 0 6px rgba(231,194,125,.35)}100%{box-shadow:0 0 0 0 transparent}}
+.bigboard.tactile div{font-size:clamp(140px,34vw,320px);text-align:center;color:var(--gold)}
+.bigboard.tactile.pulse{background:var(--gold)}
+.bigboard.tactile.pulse div{color:#000}
 </style>
 </head>
 <body>
@@ -311,9 +333,11 @@ button.danger.armed{background:var(--red);color:#fff;border-color:var(--red)}
     <h2 id="pmTitle">Koʻzi ojiz va kar inson muloqoti</h2>
     <p>Kar va ko'zi ojiz inson bitta telefon orqali bir-biri bilan gaplashadi: imo-ishora ovozga, ovoz esa katta matnga aylanadi.</p>
     <ul>
-      <li>Kar ↔ ko'zi ojiz jonli muloqoti</li>
-      <li>Ishoralardan AI tuzgan to'g'ri gap, ovoz bilan</li>
-      <li>Ko'zi ojiz odamning gapi kar odamga katta matn bo'lib chiqadi</li>
+      <li>Kar ↔ ko'zi ojiz jonli muloqoti, butun suhbat tarixi bilan</li>
+      <li>Ishoralar to'liq gap bo'lib aytiladi (AI grammatikani to'g'rilaydi)</li>
+      <li>Ko'zi ojiz gapirsa, telefon titraydi va gap katta harflarda chiqadi</li>
+      <li>Ham ko'r, ham kar inson uchun: tebranish (Morze) va ulkan harflar</li>
+      <li>O'zingiz uchun yangi so'z qo'shish</li>
     </ul>
     <p class="pprice"><b>50 $</b> / oyiga</p>
     <div class="row">
@@ -374,8 +398,8 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
 
 <main id="deafView" hidden>
   <div class="bridgeNote" id="bridgeNote" hidden>
-    <b>Muloqot rejimi.</b> Telefonni ikkingiz o'rtasiga qo'ying. <b>Kar inson:</b> kameraga imo-ishora qiling, ilova uni ovoz chiqarib aytadi.
-    <b>Ko'zi ojiz inson:</b> shunchaki gapiring, gapingiz pastdagi sariq maydonda katta harflar bilan chiqadi.
+    <b>Muloqot rejimi.</b> Telefonni ikkingiz o'rtasiga qo'ying. <b>Kar inson:</b> kameraga imo-ishora qiling va to'xtang — ilova butun gapni ovoz chiqarib aytadi.
+    <b>Ko'zi ojiz inson:</b> shunchaki gapiring — gapingiz katta harflar bilan chiqadi va telefon titraydi. Hammasi "Suhbat"da saqlanib boradi.
   </div>
   <div class="col" id="colMain">
     <section class="card">
@@ -439,6 +463,17 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <div class="status" id="bookStatus"></div>
     </section>
 
+    <section class="card bridgeOnly" id="chatCard">
+      <h2>Suhbat</h2>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <label class="tline"><input type="checkbox" id="tactileAuto"> Koʻzi ojizning gapini tebranish va ulkan harflar bilan ham yetkazish (ham koʻr, ham kar inson uchun)</label>
+      <div class="row">
+        <button id="chatCopy">Suhbatdan nusxa olish</button>
+        <button class="danger" id="chatClear">Tozalash</button>
+      </div>
+      <div class="status" id="chatStatus"></div>
+    </section>
+
     <section class="card">
       <h2>Gap</h2>
       <div class="sentence" id="sentence" dir="auto" aria-live="polite"></div>
@@ -474,12 +509,16 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <h2>Yangi soʻz qoʻshish</h2>
       <p class="note">Qoʻshilgan soʻz jamoa bazasiga doimiy saqlanadi va ilovani ochgan hammada darhol ishlaydi.</p>
       <div id="addJoin" class="addjoin">
-        <b>Avval jamoaga qoʻshiling (bir marta)</b>
+        <b>Jamoa a'zosimisiz? Kodni bir marta kiriting</b>
+        <p class="note" id="addJoinNote">Jamoa kodi bilan qoʻshilgan soʻz hammaga koʻrinadi. Premium foydalanuvchilar esa oʻzlari uchun soʻz qoʻsha oladi.</p>
         <div class="row">
           <label class="sr-only" for="aCode">Jamoa kodi</label><input type="text" id="aCode" placeholder="Jamoa kodi" autocomplete="off" style="flex:1 1 140px">
           <label class="sr-only" for="aName">Ismingiz</label><input type="text" id="aName" placeholder="Ismingiz" style="flex:1 1 140px">
         </div>
-        <button class="primary" id="aJoin">Jamoaga qoʻshilish</button>
+        <div class="row">
+          <button class="primary" id="aJoin">Jamoaga qoʻshilish</button>
+          <button id="aPrem">Premium haqida</button>
+        </div>
       </div>
       <div id="addForm">
         <p class="note" id="aWho"></p>
@@ -1277,6 +1316,7 @@ function finishRecording(){
     saveLocal(row);
     const o = custom[r.label];
     msg = `"${r.label}" ${kindText} ishora sifatida saqlandi ✓ (harakat miqdori ${energy.toFixed(2)})` + warnStill + (isMotion ? ` (${o.m.length} ta namuna). ` + (o.m.length < 3 ? "Yana yozib oling — 3 ta namuna yaxshiroq." : "Endi sinab ko'ring.") : " Endi sinab ko'ring.");
+    if (!cloudCanWrite()) msg += " Bu soʻz faqat shu qurilmada saqlandi va faqat sizga koʻrinadi.";
     if (saveFailed) msg += " Diqqat: brauzer xotirasi to'ldi, eksport qilib saqlab qo'ying.";
   }
   r.statusEl.textContent = msg;
@@ -3025,6 +3065,7 @@ $("motionAuto").onchange = showTh;
 // Demo ishoralar haqiqiy RSL emas: jamoa o'z so'zlarini qo'shgach, ularni o'chirib qo'yish mumkin (tanlov eslab qolinadi)
 function commitWord(item){
   words.push(item); renderSentence(); scheduleSentence();
+  if (mode === "bridge") bridgeOnWord();
   if ($("autoSpeak").checked) speak(wordText(item));
 }
 
@@ -3167,6 +3208,8 @@ function loop(){
     if (present.length){
       // Qo'l kadrdan chiqib, qayta paydo bo'ldi: "sakrash"ni harakat deb hisoblamaslik uchun yangidan boshlaymiz
       if (now - lastHandAt > 300){ mbuf = []; seg = null; appearAt = now; }
+      // Muloqotda: kar inson ishora qila boshlaganini ko'zi ojiz odamga qisqa signal bilan bildiramiz
+      if (mode === "bridge" && now - lastHandAt > 1500 && !words.length) beep(520, 90);
       lastHandAt = now; mbuf.push({ t: now, h: slots.map(h => h ? h.lm : null), p: bnow });
     }
     mbuf = mbuf.filter(x => now - x.t < 4300);
@@ -3282,6 +3325,7 @@ function startHearing(){
     }
     done += fin;
     $("heard").textContent = (done + tmp).trim();
+    if (fin.trim() && mode === "bridge") onBlindSpeech(fin.trim());
   };
   r.onerror = e => { if (e.error === "not-allowed"){ hearing = false; $("heard").textContent = "Mikrofonga ruxsat berilmadi."; } };
   r.onend = () => { if (hearing && (mode === "deaf" || mode === "bridge")) startHearing(); else setHearBtn(false); };
@@ -3813,6 +3857,7 @@ $("aiSentBtn").onclick = () => recommendSentence(false);
 // Ishoralardan keyin 2.5 soniya yangi ishora bo'lmasa, gap o'zi tavsiya qilinadi
 function scheduleSentence(){
   clearTimeout(sentTimer);
+  if (mode === "bridge") return;   // muloqotda gap navbat tugaganda tuziladi (finishTurn)
   // Model so'zlari uchun faqat o'zbekcha/ruscha/inglizcha jadval bor: boshqa tilda bitta so'z bo'lsa ham AI tarjima qiladi
   const needTr = !["uz", "ru", "en"].includes(lang) && words.some(w => w.t === "rsl");
   if (!$("autoSent").checked || (words.length < 2 && !needTr) || !aiKey) return;
@@ -3850,7 +3895,7 @@ document.addEventListener("focusin", e => { const t = e.target.closest("[data-sa
 // KAR REJIMI: mening gapim katta ekranda, tayyor iboralar
 // =====================================================================
 function showBig(t){ $("bigText").textContent = t; $("bigBoard").hidden = false; }
-$("bigBoard").onclick = () => { $("bigBoard").hidden = true; };
+$("bigBoard").onclick = () => { $("bigBoard").hidden = true; if (typeof tactileStop === "function") tactileStop(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bigBoard").hidden) $("bigBoard").hidden = true; });
 $("myShow").onclick = () => { const t = $("myText").value.trim(); if (t) showBig(t); else $("myText").focus(); };
 $("mySpeak").onclick = () => { const t = $("myText").value.trim(); if (t) speakIn(t, "uz"); else $("myText").focus(); };
@@ -3874,12 +3919,20 @@ $("dateBtn").onclick = sayDate;
 // YANGI SO'Z QO'SHISH (jamoa uchun): har doim jamoa bazasiga — hammaga ko'rinadi
 // =====================================================================
 function renderAdd(){
-  const joined = cloudCanWrite();
-  $("addJoin").hidden = joined || !cloudOn();
-  $("addForm").hidden = !joined;
-  $("aWho").textContent = joined ? `Jamoa a'zosi: ${cloud.name || "—"} ✓ · Premium siz uchun ochiq` : "";
+  const team = cloudCanWrite(), prem = !team && isPremium();
+  // Jamoa a'zosi: so'z bazaga (hammaga, umrbod). Premium: shu qurilmaga (faqat o'ziga). Boshqalar: kod yoki premium kerak
+  $("addJoin").hidden = team || (!cloudOn() && prem);
+  $("aJoin").parentElement.hidden = !cloudOn();
+  $("aCode").parentElement.hidden = !cloudOn();
+  $("aPrem").hidden = prem;
+  $("addJoinNote").textContent = prem
+    ? "Hozir soʻzlaringiz faqat shu qurilmada saqlanadi. Jamoa kodingiz boʻlsa, kiriting: soʻzlar hammaga koʻrinadi."
+    : cloudOn() ? "Jamoa kodi bilan qoʻshilgan soʻz hammaga koʻrinadi. Premium foydalanuvchilar esa oʻzlari uchun soʻz qoʻsha oladi."
+                : "Premium foydalanuvchilar oʻzlari uchun soʻz qoʻsha oladi.";
+  $("addForm").hidden = !(team || prem);
+  $("aWho").textContent = team ? `Jamoa a'zosi: ${cloud.name || "—"} ✓ · soʻzlaringiz hammaga koʻrinadi · Premium ochiq`
+                       : prem ? "Premium ✓ · soʻzlaringiz faqat shu qurilmada saqlanadi va faqat sizga koʻrinadi" : "";
   renderPremium();
-  if (!cloudOn()) $("aStatus").textContent = "Jamoa bazasi ulanmagan: soʻz qoʻshish uchun ilovani jamoa havolasidan oching.";
 }
 $("aJoin").onclick = async () => {
   const code = $("aCode").value.trim(), name = $("aName").value.trim();
@@ -3897,7 +3950,7 @@ $("aJoin").onclick = async () => {
 };
 $("aRec").onclick = () => {
   const label = $("aLabel").value.trim();
-  if (!cloudCanWrite()){ renderAdd(); $("aStatus").textContent = "Avval jamoaga qoʻshiling: soʻz hammaga saqlanishi uchun."; return; }
+  if (!cloudCanWrite() && !isPremium()){ renderAdd(); $("aStatus").textContent = "Soʻz qoʻshish uchun jamoa kodini kiriting yoki Premium'ni oching."; return; }
   if (!label){ $("aStatus").textContent = "Avval soʻzni yozing."; $("aLabel").focus(); return; }
   $("recKind").value = $("aKind").value;
   // So'z yozuvi tugagach ham qoladi: harakatli so'zni 2-3 marta ketma-ket yozib olish oson bo'lsin
@@ -3905,6 +3958,7 @@ $("aRec").onclick = () => {
     $("aRec").disabled = true;
 };
 $("aLabel").oninput = () => { $("aRec").textContent = "● Yozib olish"; };
+$("aPrem").onclick = openPremium;
 
 
 // Kiritilgan barcha so'zlar: "Ko'rsatish" bosilganda ochiladi, har birini o'chirish mumkin
@@ -3960,6 +4014,91 @@ $("wShow").onclick = () => {
 };
 $("wSearch").oninput = renderWList;
 
+
+// =====================================================================
+// PREMIUM MULOQOT: suhbat tarixi, to'liq gap, ogohlantirish, taktil (Morze)
+// =====================================================================
+const chatLog = [];
+const hhmm = d => d.toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" });
+function addMsg(who, text){ chatLog.push({ who, text, t: new Date() }); renderChat(); }
+function renderChat(){
+  const box = $("chat"); box.innerHTML = "";
+  if (!chatLog.length){ box.innerHTML = `<p class="chatEmpty">Suhbat shu yerda saqlanib boradi: kar insonning ishoralari va koʻzi ojiz insonning gaplari.</p>`; return; }
+  for (const m of chatLog){
+    const d = document.createElement("div"); d.className = "msg " + m.who;
+    const h = document.createElement("small"); h.textContent = (m.who === "deaf" ? "🤟 Kar inson" : "🗣 Koʻzi ojiz inson") + " · " + hhmm(m.t);
+    const p = document.createElement("p"); p.textContent = m.text; p.dir = "auto";
+    const act = document.createElement("div"); act.className = "macts";
+    const b1 = document.createElement("button"); b1.textContent = "🔊 Qayta aytish"; b1.onclick = () => speak(m.text);
+    const b2 = document.createElement("button"); b2.textContent = "📳 Tebranish bilan"; b2.onclick = () => tactile(m.text);
+    const b3 = document.createElement("button"); b3.textContent = "Katta ekranda"; b3.onclick = () => showBig(m.text);
+    act.append(b1, b2, b3);
+    d.append(h, p, act); box.append(d);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+// Kar inson: ishoralardan keyin 2.6 soniya to'xtasa — navbat tugadi, butun gap aytiladi
+let turnTimer = 0;
+function bridgeOnWord(){ clearTimeout(turnTimer); turnTimer = setTimeout(finishTurn, 2600); }
+async function finishTurn(){
+  if (mode !== "bridge" || !words.length) return;
+  const sig = lastSig;
+  if (aiKey && !finalText && words.length >= 2){ $("chatStatus").textContent = "✨ Gap tuzilmoqda…"; await recommendSentence(true); $("chatStatus").textContent = ""; }
+  if (mode !== "bridge" || lastSig !== sig) return;      // shu orada yangi ishora qo'shildi: navbat davom etyapti
+  const text = sentenceText();
+  if (!text) return;
+  addMsg("deaf", text); speak(text);
+  words = []; finalText = ""; renderSentence();
+}
+// Ko'zi ojiz inson gapirdi: suhbatga yoziladi, kar insonning telefoni titraydi, maydon yonib-o'chadi
+function onBlindSpeech(t){
+  addMsg("blind", t);
+  buzz([150, 80, 150]);
+  const h = $("heard"); h.classList.remove("ping"); void h.offsetWidth; h.classList.add("ping");
+  if ($("tactileAuto").checked) tactile(t);
+}
+$("chatCopy").onclick = async () => {
+  const txt = chatLog.map(m => `[${hhmm(m.t)}] ${m.who === "deaf" ? "Kar inson" : "Koʻzi ojiz inson"}: ${m.text}`).join("\n");
+  if (!txt){ $("chatStatus").textContent = "Suhbat hali boʻsh."; return; }
+  try { await navigator.clipboard.writeText(txt); $("chatStatus").textContent = "✓ Suhbatdan nusxa olindi."; }
+  catch(e){ $("chatStatus").textContent = "Nusxa olib boʻlmadi: brauzer ruxsat bermadi."; }
+};
+let chatArm = 0;
+$("chatClear").onclick = () => {
+  if (!chatLog.length) return;
+  if (Date.now() - chatArm > 4000){ chatArm = Date.now(); $("chatClear").textContent = "Rostdan tozalansinmi?"; setTimeout(() => { $("chatClear").textContent = "Tozalash"; }, 4000); return; }
+  chatLog.length = 0; chatArm = 0; $("chatClear").textContent = "Tozalash"; renderChat(); $("chatStatus").textContent = "";
+};
+renderChat();
+
+// Taktil yetkazish: har bir harf Morze tebranishi bilan va ekranda ulkan harf bo'lib yonib-o'chadi
+const MORSE = { a:".-", b:"-...", c:"-.-.", d:"-..", e:".", f:"..-.", g:"--.", h:"....", i:"..", j:".---", k:"-.-", l:".-..", m:"--", n:"-.", o:"---", p:".--.", q:"--.-", r:".-.", s:"...", t:"-", u:"..-", v:"...-", w:".--", x:"-..-", y:"-.--", z:"--..",
+  "0":"-----", "1":".----", "2":"..---", "3":"...--", "4":"....-", "5":".....", "6":"-....", "7":"--...", "8":"---..", "9":"----.", "?":"..--..", "!":"-.-.--", ",":"--..--", ".":".-.-.-" };
+const CYR = { а:"a", б:"b", в:"v", г:"g", д:"d", е:"e", ё:"yo", ж:"j", з:"z", и:"i", й:"y", к:"k", л:"l", м:"m", н:"n", о:"o", п:"p", р:"r", с:"s", т:"t", у:"u", ф:"f", х:"x", ц:"ts", ч:"ch", ш:"sh", щ:"sh", ъ:"", ы:"i", ь:"", э:"e", ю:"yu", я:"ya", ў:"o", қ:"q", ғ:"g", ҳ:"h" };
+let tacTimers = [];
+function tactileStop(){ tacTimers.forEach(clearTimeout); tacTimers = []; buzz(0); $("bigBoard").classList.remove("pulse", "tactile"); }
+function tactile(text){
+  tactileStop();
+  const U = 160, at = (ms, fn) => tacTimers.push(setTimeout(fn, ms));
+  const chars = [...text.toLowerCase().replace(/[ʻʼ'‘’`]/g, "")].flatMap(c => CYR[c] !== undefined ? [...CYR[c]] : [c]);
+  const bb = $("bigBoard"); bb.classList.add("tactile"); bb.hidden = false;
+  const vib = []; let t = 0, gap = 0;
+  for (const ch of chars){
+    if (ch === " "){ at(t, () => { $("bigText").textContent = "␣"; }); t += U * 4; gap += U * 4; continue; }
+    const code = MORSE[ch]; if (!code) continue;
+    at(t, () => { $("bigText").textContent = ch.toUpperCase(); });
+    [...code].forEach((sym, i) => {
+      const d = sym === "." ? U : U * 3;
+      at(t, () => bb.classList.add("pulse")); at(t + d, () => bb.classList.remove("pulse"));
+      if (vib.length) vib.push(gap); vib.push(d);
+      const off = i < code.length - 1 ? U : U * 3; t += d + off; gap = off;
+    });
+  }
+  at(t + 300, () => { $("bigText").textContent = "✓"; });
+  at(t + 1300, () => { bb.hidden = true; bb.classList.remove("tactile"); });
+  if (vib.length) buzz(vib);
+}
+
 // =====================================================================
 // REJIMLAR VA YO'NALTIRISH
 // =====================================================================
@@ -3967,6 +4106,7 @@ let mode = "home";
 const VIEWS = { home:"homeView", blind:"blindView", deaf:"deafView", bridge:"deafView" };
 const SUB = { home:"Imkon", blind:"Koʻzi ojizlar uchun", deaf:"Eshitishda nuqsoni borlar uchun", bridge:"Koʻzi ojiz va kar inson muloqoti" };
 const showView = m => { for (const id of new Set(Object.values(VIEWS))) $(id).hidden = id !== VIEWS[m]; };
+let autoSpeakPrev = null;
 function setMode(m){
   if (!VIEWS[m]) m = "home";
   if (m === mode) return;
@@ -3979,7 +4119,9 @@ function setMode(m){
   mode = m;
   showView(m);
   $("bridgeNote").hidden = m !== "bridge";
-  if (m === "bridge") $("autoSpeak").checked = true;
+  if (m === "bridge"){ autoSpeakPrev = $("autoSpeak").checked; $("autoSpeak").checked = false; }
+  else if (autoSpeakPrev !== null){ $("autoSpeak").checked = autoSpeakPrev; autoSpeakPrev = null; }
+  clearTimeout(turnTimer); tactileStop();
   $("homeBtn").hidden = m === "home";
   $("subtitle").textContent = SUB[m];
   // Kamerani qayta yoqish ekranlarini ko'rsatamiz
@@ -4018,7 +4160,7 @@ $("premium").addEventListener("click", e => { if (e.target === $("premium")) clo
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("premium").hidden) closePremium(); });
 $("pmTry").onclick = () => {
   try { localStorage.setItem("imkon_premium_until", String(Date.now() + 864e5)   /* 1 kun */); } catch(e) {}
-  $("premium").hidden = true; renderPremium(); setMode("bridge");
+  $("premium").hidden = true; renderAdd(); setMode("bridge");
 };
 
 // ---------- Ko'zi ojiz odam uchun: ko'rmasdan rejim tanlash ----------
