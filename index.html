@@ -247,6 +247,9 @@ label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .known button span{font-size:17px;font-weight:800}
 .known button small{font-size:13px;font-weight:600;color:var(--mute)}
 .known .empty{grid-column:1/-1;color:var(--mute)}
+.addjoin{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;border:1.5px dashed var(--accent)}
+#addForm{display:flex;flex-direction:column;gap:10px}
+#addForm .row select{flex:1 1 170px}#addForm .row button{flex:1 1 170px}
 </style>
 </head>
 <body>
@@ -458,7 +461,33 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <p class="note">Gapni tanlangan tarjima tilida tinglaydi. Mikrofon ruxsati va internet kerak.</p>
     </section>
 
-    <section class="card" id="knownCard">
+    <section class="card" id="addCard">
+      <h2>Yangi soʻz qoʻshish</h2>
+      <p class="note">Qoʻshilgan soʻz jamoa bazasiga doimiy saqlanadi va ilovani ochgan hammada darhol ishlaydi.</p>
+      <div id="addJoin" class="addjoin">
+        <b>Avval jamoaga qoʻshiling (bir marta)</b>
+        <div class="row">
+          <label class="sr-only" for="aCode">Jamoa kodi</label><input type="text" id="aCode" placeholder="Jamoa kodi" autocomplete="off" style="flex:1 1 140px">
+          <label class="sr-only" for="aName">Ismingiz</label><input type="text" id="aName" placeholder="Ismingiz" style="flex:1 1 140px">
+        </div>
+        <button class="primary" id="aJoin">Jamoaga qoʻshilish</button>
+      </div>
+      <div id="addForm">
+        <p class="note" id="aWho"></p>
+        <label class="sr-only" for="aLabel">Yangi soʻz</label>
+        <input type="text" id="aLabel" placeholder="Soʻz yoki ibora, masalan: Kitob" autocomplete="off">
+        <label class="sr-only" for="aTr">Tarjima va sinonimlar</label>
+        <input type="text" id="aTr" placeholder="Tarjima (ixtiyoriy): ru=Книга; en=Book" autocomplete="off">
+        <div class="row">
+          <label class="sr-only" for="aKind">Ishora turi</label>
+          <select id="aKind"><option value="auto">Turi: avtomatik</option><option value="s">Qotgan ishora</option><option value="m">Harakatli ishora</option></select>
+          <button class="primary" id="aRec">● Yozib olish</button>
+        </div>
+      </div>
+      <div class="status" id="aStatus">Kamerani yoqing, soʻzni yozing va tugmani bosing: 3 soniya tayyorlanasiz, keyin ishorani koʻrsatasiz.</div>
+    </section>
+
+    <section class="card" id="knownCard" hidden>
       <h2>Ilova taniydigan soʻzlar</h2>
       <p class="note" id="knownCount"></p>
       <label class="sr-only" for="knownSearch">Soʻz qidirish</label>
@@ -1164,7 +1193,7 @@ $("holdMs").oninput = e => $("holdVal").textContent = (e.target.value/1000).toFi
 $("lang").onchange = e => {
   lang = e.target.value;
   try { localStorage.setItem("imo_lang", lang); } catch(err) {}
-  renderDict(); renderSentence(); renderKnown(); locked = null;
+  renderDict(); renderSentence(); renderKnown();   // ushlab turilgan ishora til almashganda qayta yozilmasin
 };
 
 // ---------- Eksport / import ----------
@@ -1361,6 +1390,7 @@ async function checkCode(code){ await rpc("add_signs", { team_code: code, rows: 
 function renderJoin(){
   let dismissed = false; try { dismissed = localStorage.getItem("koprik_join_closed") === "1"; } catch(e) {}
   $("joinBox").hidden = !cloudOn() || !!cloud.code || dismissed;
+  renderAdd();
 }
 $("jSave").onclick = async () => {
   const code = $("jCode").value.trim(), name = $("jName").value.trim();
@@ -3822,6 +3852,42 @@ function sayDate(){ const d = new Date(); say(`Bugun ${d.getDate()}-${MONTHS[d.g
 $("timeBtn").onclick = sayTime;
 $("dateBtn").onclick = sayDate;
 
+
+// =====================================================================
+// YANGI SO'Z QO'SHISH (jamoa uchun): har doim jamoa bazasiga — hammaga ko'rinadi
+// =====================================================================
+function renderAdd(){
+  const joined = cloudCanWrite();
+  $("addJoin").hidden = joined || !cloudOn();
+  $("addForm").hidden = !joined;
+  $("aWho").textContent = joined ? `Jamoa a'zosi: ${cloud.name || "—"} ✓` : "";
+  if (!cloudOn()) $("aStatus").textContent = "Jamoa bazasi ulanmagan: soʻz qoʻshish uchun ilovani jamoa havolasidan oching.";
+}
+$("aJoin").onclick = async () => {
+  const code = $("aCode").value.trim(), name = $("aName").value.trim();
+  if (!code || !name){ $("aStatus").textContent = "Jamoa kodi va ismingizni kiriting."; return; }
+  $("aJoin").disabled = true; $("aStatus").textContent = "Kod tekshirilmoqda…";
+  try {
+    await checkCode(code);
+    cloud.code = code; cloud.name = name;
+    try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); } catch(e) {}
+    $("cCode").value = code; $("cName").value = name;
+    renderJoin(); renderCloudStatus(); renderAdd();
+    $("aStatus").textContent = "✓ Jamoaga qoʻshildingiz. Endi yangi soʻz yozib oling.";
+  } catch(e){ $("aStatus").textContent = "Kod notoʻgʻri yoki bazaga ulanib boʻlmadi: " + e.message; }
+  finally { $("aJoin").disabled = false; }
+};
+$("aRec").onclick = () => {
+  const label = $("aLabel").value.trim();
+  if (!cloudCanWrite()){ renderAdd(); $("aStatus").textContent = "Avval jamoaga qoʻshiling: soʻz hammaga saqlanishi uchun."; return; }
+  if (!label){ $("aStatus").textContent = "Avval soʻzni yozing."; $("aLabel").focus(); return; }
+  $("recKind").value = $("aKind").value;
+  // So'z yozuvi tugagach ham qoladi: harakatli so'zni 2-3 marta ketma-ket yozib olish oson bo'lsin
+  if (startRecording(label, parseTr($("aTr").value), $("aStatus"), () => { $("aRec").disabled = false; $("aRec").textContent = "● Yana bir marta yozish"; }))
+    $("aRec").disabled = true;
+};
+$("aLabel").oninput = () => { $("aRec").textContent = "● Yozib olish"; };
+
 // =====================================================================
 // REJIMLAR VA YO'NALTIRISH
 // =====================================================================
@@ -3953,7 +4019,7 @@ $("homeBtn").onclick = () => setMode("home");
   }
 }
 
-rebuildLib(); renderDict(); renderCustom(); renderSentence(); renderRsl(); cloudStart(); renderJoin();
+rebuildLib(); renderDict(); renderCustom(); renderSentence(); renderRsl(); cloudStart(); renderJoin(); renderAdd();
 }
 </script>
 </body>
