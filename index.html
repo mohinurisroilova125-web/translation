@@ -506,22 +506,22 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
     </section>
 
     <section class="card" id="addCard">
-      <h2>Yangi soʻz qoʻshish</h2>
-      <p class="note">Qoʻshilgan soʻz jamoa bazasiga doimiy saqlanadi va ilovani ochgan hammada darhol ishlaydi.</p>
+      <div class="row"><h2>Yangi soʻz qoʻshish</h2><span class="prem foil"><svg width="14" height="14" aria-hidden="true"><use href="#i-crown"/></svg>Premium</span></div>
+      <p class="note" id="addIntro"></p>
       <div id="addJoin" class="addjoin">
-        <b>Jamoa a'zosimisiz? Kodni bir marta kiriting</b>
-        <p class="note" id="addJoinNote">Jamoa kodi bilan qoʻshilgan soʻz hammaga koʻrinadi. Premium foydalanuvchilar esa oʻzlari uchun soʻz qoʻsha oladi.</p>
+        <b>Jamoa a'zosimisiz? Kodni kiriting</b>
+        <p class="note" id="addJoinNote"></p>
         <div class="row">
           <label class="sr-only" for="aCode">Jamoa kodi</label><input type="text" id="aCode" placeholder="Jamoa kodi" autocomplete="off" style="flex:1 1 140px">
           <label class="sr-only" for="aName">Ismingiz</label><input type="text" id="aName" placeholder="Ismingiz" style="flex:1 1 140px">
         </div>
         <div class="row">
           <button class="primary" id="aJoin">Jamoaga qoʻshilish</button>
-          <button id="aPrem">Premium haqida</button>
+          <button id="aPrem">Premium'ni ochish</button>
         </div>
       </div>
       <div id="addForm">
-        <p class="note" id="aWho"></p>
+        <div class="row"><p class="note" id="aWho" style="flex:1 1 220px"></p><button id="aLeave" hidden>Jamoadan chiqish</button></div>
         <label class="sr-only" for="aLabel">Yangi soʻz</label>
         <input type="text" id="aLabel" placeholder="Soʻz yoki ibora, masalan: Kitob" autocomplete="off">
         <label class="sr-only" for="aTr">Tarjima va sinonimlar</label>
@@ -1355,7 +1355,25 @@ const TEAM_CLOUD = { url: "https://gohjsmlinpupwwhiwpom.supabase.co", key: "sb_p
 let cloud = { url: TEAM_CLOUD.url, key: TEAM_CLOUD.key, code: "", name: "" };
 try { Object.assign(cloud, Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("koprik_cloud") || "{}")).filter(([, v]) => v))); } catch(e) {}
 const cloudOn = () => !!(cloud.url && cloud.key);
-const cloudCanWrite = () => cloudOn() && !!cloud.code;
+// Jamoa a'zosi = kod bazada tekshirilgan. Faqat brauzerda saqlanib qolgan, tekshirilmagan kod a'zolik bermaydi.
+let codeOk = false;
+try { codeOk = !!cloud.code && localStorage.getItem("imkon_code_ok") === cloud.code; } catch(e) {}
+const cloudCanWrite = () => cloudOn() && !!cloud.code && codeOk;
+function setMember(code, name){
+  cloud.code = code; cloud.name = name || cloud.name; codeOk = !!code;
+  try {
+    localStorage.setItem("koprik_cloud", JSON.stringify(cloud));
+    if (code) localStorage.setItem("imkon_code_ok", code); else localStorage.removeItem("imkon_code_ok");
+  } catch(e) {}
+  $("cCode").value = cloud.code; $("cName").value = cloud.name;
+  renderJoin(); renderCloudStatus(); renderAdd(); renderWList();
+}
+// Ilova ochilganda saqlangan kodni bazadan qayta tekshiramiz; baza "noto'g'ri" desa — a'zolik bekor
+async function verifySavedCode(){
+  if (!cloudOn() || !cloud.code) return;
+  try { await checkCode(cloud.code); setMember(cloud.code, cloud.name); }
+  catch(e){ if (/noto.?g.?ri|kodi/i.test(e.message)) setMember("", cloud.name); }
+}
 let lastCloudId = 0, cloudTimer = null, cloudErr = "";
 
 async function sb(path, opts = {}){
@@ -1433,13 +1451,15 @@ function cloudStart(){
 }
 $("cUrl").value = cloud.url; $("cKey").value = cloud.key; $("cCode").value = cloud.code; $("cName").value = cloud.name;
 $("cSave").onclick = async () => {
-  cloud = { url: $("cUrl").value.trim(), key: $("cKey").value.trim(), code: $("cCode").value.trim(), name: $("cName").value.trim() };
-  try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); } catch(e) {}
+  const newCode = $("cCode").value.trim();
+  cloud = { url: $("cUrl").value.trim(), key: $("cKey").value.trim(), code: newCode, name: $("cName").value.trim() };
+  codeOk = false;
+  try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); localStorage.removeItem("imkon_code_ok"); } catch(e) {}
   lastCloudId = 0; cloudRows = new Map(); $("cloudStatus").textContent = "Ulanmoqda…";
   cloudStart(); renderJoin();
-  if (cloudCanWrite()){
-    try { await checkCode(cloud.code); }
-    catch(e){ $("cloudStatus").textContent = /kodi/i.test(e.message) ? "❌ Jamoa kodi noto'g'ri — so'z qo'sha olmaysiz. Kodni tekshiring." : "⚠ " + e.message; }
+  if (cloudOn() && newCode){
+    try { await checkCode(newCode); setMember(newCode, cloud.name); }
+    catch(e){ setMember("", cloud.name); $("cloudStatus").textContent = /kodi|noto/i.test(e.message) ? "❌ Jamoa kodi noto'g'ri — so'z qo'sha olmaysiz. Kodni tekshiring." : "⚠ " + e.message; }
   }
 };
 // Jamoa kodini tekshirish: bo'sh ro'yxat yuboramiz - kod noto'g'ri bo'lsa baza xato qaytaradi
@@ -1455,10 +1475,7 @@ $("jSave").onclick = async () => {
   $("jSave").disabled = true; $("jStatus").textContent = "Tekshirilmoqda…";
   try {
     await checkCode(code);
-    cloud.code = code; cloud.name = name;
-    try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); } catch(e) {}
-    $("cCode").value = code; $("cName").value = name;
-    renderJoin(); renderCloudStatus();
+    setMember(code, name);
   } catch(e){
     $("jStatus").textContent = /kodi/i.test(e.message) ? "❌ Jamoa kodi noto'g'ri. Qaytadan tekshiring." : "Tekshirib bo'lmadi: " + e.message;
   }
@@ -3920,18 +3937,20 @@ $("dateBtn").onclick = sayDate;
 // =====================================================================
 function renderAdd(){
   const team = cloudCanWrite(), prem = !team && isPremium();
-  // Jamoa a'zosi: so'z bazaga (hammaga, umrbod). Premium: shu qurilmaga (faqat o'ziga). Boshqalar: kod yoki premium kerak
+  // So'z qo'shish — Premium imkoniyati: sotib olgan odam faqat o'zi uchun (shu qurilmada) qo'shadi;
+  // jamoa a'zosi (kodi bazada tekshirilgan) bepul qo'shadi va so'z bazaga umrbod, hammaga saqlanadi.
+  $("addIntro").textContent = team ? "Siz jamoa a'zosisiz: qoʻshgan soʻzingiz bepul, jamoa bazasiga umrbod saqlanadi va hammaga koʻrinadi."
+    : prem ? "Premium: qoʻshgan soʻzlaringiz shu qurilmada saqlanadi va faqat sizga koʻrinadi."
+    : "Soʻz qoʻshish — Premium imkoniyati. Jamoa a'zolari uchun bepul: kodni kiriting.";
   $("addJoin").hidden = team || (!cloudOn() && prem);
   $("aJoin").parentElement.hidden = !cloudOn();
   $("aCode").parentElement.hidden = !cloudOn();
   $("aPrem").hidden = prem;
-  $("addJoinNote").textContent = prem
-    ? "Hozir soʻzlaringiz faqat shu qurilmada saqlanadi. Jamoa kodingiz boʻlsa, kiriting: soʻzlar hammaga koʻrinadi."
-    : cloudOn() ? "Jamoa kodi bilan qoʻshilgan soʻz hammaga koʻrinadi. Premium foydalanuvchilar esa oʻzlari uchun soʻz qoʻsha oladi."
-                : "Premium foydalanuvchilar oʻzlari uchun soʻz qoʻsha oladi.";
+  $("addJoinNote").textContent = prem ? "Jamoa kodingiz boʻlsa, kiriting: soʻzlaringiz hammaga koʻrinadi va umrbod saqlanadi." : "";
+  $("addJoinNote").hidden = !prem;
   $("addForm").hidden = !(team || prem);
-  $("aWho").textContent = team ? `Jamoa a'zosi: ${cloud.name || "—"} ✓ · soʻzlaringiz hammaga koʻrinadi · Premium ochiq`
-                       : prem ? "Premium ✓ · soʻzlaringiz faqat shu qurilmada saqlanadi va faqat sizga koʻrinadi" : "";
+  $("aWho").textContent = team ? `Jamoa a'zosi: ${cloud.name || "—"} ✓` : prem ? "Premium ✓" : "";
+  $("aLeave").hidden = !team;
   renderPremium();
 }
 $("aJoin").onclick = async () => {
@@ -3940,10 +3959,7 @@ $("aJoin").onclick = async () => {
   $("aJoin").disabled = true; $("aStatus").textContent = "Kod tekshirilmoqda…";
   try {
     await checkCode(code);
-    cloud.code = code; cloud.name = name;
-    try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); } catch(e) {}
-    $("cCode").value = code; $("cName").value = name;
-    renderJoin(); renderCloudStatus(); renderAdd();
+    setMember(code, name);
     $("aStatus").textContent = "✓ Jamoaga qoʻshildingiz. Endi yangi soʻz yozib oling.";
   } catch(e){ $("aStatus").textContent = "Kod notoʻgʻri yoki bazaga ulanib boʻlmadi: " + e.message; }
   finally { $("aJoin").disabled = false; }
@@ -3959,6 +3975,7 @@ $("aRec").onclick = () => {
 };
 $("aLabel").oninput = () => { $("aRec").textContent = "● Yozib olish"; };
 $("aPrem").onclick = openPremium;
+$("aLeave").onclick = () => { setMember("", cloud.name); $("aStatus").textContent = "Jamoadan chiqdingiz. Qayta qoʻshilish uchun kodni kiriting."; };
 
 
 // Kiritilgan barcha so'zlar: "Ko'rsatish" bosilganda ochiladi, har birini o'chirish mumkin
@@ -4243,7 +4260,7 @@ $("homeBtn").onclick = () => setMode("home");
   }
 }
 
-rebuildLib(); renderDict(); renderCustom(); renderSentence(); renderRsl(); cloudStart(); renderJoin(); renderAdd();
+rebuildLib(); renderDict(); renderCustom(); renderSentence(); renderRsl(); cloudStart(); renderJoin(); renderAdd(); verifySavedCode();
 }
 </script>
 </body>
