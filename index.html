@@ -250,6 +250,15 @@ label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .addjoin{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;border:1.5px dashed var(--accent)}
 #addForm{display:flex;flex-direction:column;gap:10px}
 #addForm .row select{flex:1 1 170px}#addForm .row button{flex:1 1 170px}
+.wbox{display:flex;flex-direction:column;gap:10px}
+.wl{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:420px;overflow:auto}
+.wl li{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--well);border:1px solid var(--line)}
+.wl li>div{flex:1;display:flex;flex-direction:column;gap:2px}
+.wl li b{font-size:17px}
+.wl li small{color:var(--mute);font-size:13px}
+.wl li.empty{color:var(--mute)}
+.wl button{min-height:44px;flex:none}
+button.danger.armed{background:var(--red);color:#fff;border-color:var(--red)}
 </style>
 </head>
 <body>
@@ -288,7 +297,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
       <span class="border3 foil" aria-hidden="true"></span>
       <span class="rings" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i></span>
       <span class="tip foil" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-hands"/></svg></span>
-      <span class="prem foil"><svg width="16" height="16" aria-hidden="true"><use href="#i-crown"/></svg>Premium</span>
+      <span class="prem foil"><svg width="16" height="16" aria-hidden="true"><use href="#i-crown"/></svg><span id="premLabel">Premium</span></span>
       <span class="txt"><span><span class="title foil">Koʻzi ojiz va eshitishda nuqsoni borlar muloqoti</span><span class="sub">Imo-ishora ovozga, ovoz katta matnga — bitta telefonda</span></span><span class="go foil"><svg aria-hidden="true"><use href="#i-arrow"/></svg></span></span>
     </button>
   </div>
@@ -306,12 +315,12 @@ label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
       <li>Ishoralardan AI tuzgan to'g'ri gap, ovoz bilan</li>
       <li>Ko'zi ojiz odamning gapi kar odamga katta matn bo'lib chiqadi</li>
     </ul>
-    <p class="pprice"><b>15 000 so'm</b> / oyiga</p>
+    <p class="pprice"><b>50 $</b> / oyiga</p>
     <div class="row">
       <button class="big" id="pmTry">7 kun bepul sinab ko'rish</button>
       <button class="big ghost" id="pmClose">Yopish</button>
     </div>
-    <p class="note">Xakaton demosi: to'lov hali ulanmagan, sinov rejimi shu qurilmada darhol ochiladi.</p>
+    <p class="note">Jamoa a'zolari uchun bepul: kar rejimidagi "Yangi so'z qo'shish" bo'limida jamoa kodini kiriting. To'lov hali ulanmagan, sinov rejimi shu qurilmada darhol ochiladi.</p>
   </div>
 </div>
 
@@ -485,6 +494,14 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
         </div>
       </div>
       <div class="status" id="aStatus">Kamerani yoqing, soʻzni yozing va tugmani bosing: 3 soniya tayyorlanasiz, keyin ishorani koʻrsatasiz.</div>
+      <button id="wShow" aria-expanded="false" aria-controls="wBox">Kiritilgan soʻzlarni koʻrsatish</button>
+      <div id="wBox" class="wbox" hidden>
+        <label class="sr-only" for="wSearch">Soʻz qidirish</label>
+        <input type="text" id="wSearch" placeholder="Soʻz qidirish…" autocomplete="off">
+        <p class="note" id="wCount"></p>
+        <div class="status" id="wMsg" role="status"></div>
+        <ul class="wl" id="wList"></ul>
+      </div>
     </section>
 
     <section class="card" id="knownCard" hidden>
@@ -1048,7 +1065,7 @@ function renderKnown(){
 }
 $("knownSearch").oninput = renderKnown;
 function renderCustom(){
-  renderKnown();
+  renderKnown(); renderWList();
   const entries = Object.entries(LIB);
   const ul = $("customList"); ul.innerHTML = "";
   if (!entries.length){ ul.innerHTML = `<li style="color:var(--muted)">Hali o'rgatilgan ishora yo'q</li>`; return; }
@@ -1193,7 +1210,7 @@ $("holdMs").oninput = e => $("holdVal").textContent = (e.target.value/1000).toFi
 $("lang").onchange = e => {
   lang = e.target.value;
   try { localStorage.setItem("imo_lang", lang); } catch(err) {}
-  renderDict(); renderSentence(); renderKnown();   // ushlab turilgan ishora til almashganda qayta yozilmasin
+  renderDict(); renderSentence(); renderKnown(); renderWList();   // ushlab turilgan ishora til almashganda qayta yozilmasin
 };
 
 // ---------- Eksport / import ----------
@@ -3860,7 +3877,8 @@ function renderAdd(){
   const joined = cloudCanWrite();
   $("addJoin").hidden = joined || !cloudOn();
   $("addForm").hidden = !joined;
-  $("aWho").textContent = joined ? `Jamoa a'zosi: ${cloud.name || "—"} ✓` : "";
+  $("aWho").textContent = joined ? `Jamoa a'zosi: ${cloud.name || "—"} ✓ · Premium siz uchun ochiq` : "";
+  renderPremium();
   if (!cloudOn()) $("aStatus").textContent = "Jamoa bazasi ulanmagan: soʻz qoʻshish uchun ilovani jamoa havolasidan oching.";
 }
 $("aJoin").onclick = async () => {
@@ -3887,6 +3905,60 @@ $("aRec").onclick = () => {
     $("aRec").disabled = true;
 };
 $("aLabel").oninput = () => { $("aRec").textContent = "● Yozib olish"; };
+
+
+// Kiritilgan barcha so'zlar: "Ko'rsatish" bosilganda ochiladi, har birini o'chirish mumkin
+function renderWList(){
+  if ($("wBox").hidden) return;
+  const all = Object.entries(LIB).sort((a, b) => a[0].localeCompare(b[0], "uz"));
+  const cloudN = all.filter(([, o]) => o.cloud).length;
+  $("wShow").textContent = `Kiritilgan soʻzlarni yashirish (${all.length} ta)`;
+  $("wCount").textContent = !all.length ? "Hali soʻz kiritilmagan." :
+    `Jami ${all.length} ta soʻz` + (cloudN ? `, ${cloudN} tasi jamoa bazasida.` : ".") + (cloudN && !cloudCanWrite() ? " Jamoa bazasidagi soʻzni oʻchirish uchun yuqorida jamoaga qoʻshiling." : "");
+  const q = ($("wSearch").value || "").trim().toLowerCase();
+  const list = q ? all.filter(([l]) => l.toLowerCase().includes(q) || wordText({ t:"custom", label:l }).toLowerCase().includes(q)) : all;
+  const ul = $("wList"); ul.innerHTML = "";
+  if (all.length && !list.length){ ul.innerHTML = `<li class="empty">Bunday soʻz topilmadi.</li>`; return; }
+  for (const [l, o] of list){
+    const li = document.createElement("li");
+    const info = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = l; b.dir = "auto";
+    const tr = wordText({ t:"custom", label:l });
+    const two = o.s.some(v => v.length >= 87) || o.m.some(t => t[0].length >= 89 && t.some(f => f[88] > 0));
+    const kind = [o.s.length ? "qotgan" : "", o.m.length ? `harakatli (${o.m.length} namuna)` : ""].filter(Boolean).join(" + ") + (two ? ", ikki qoʻl" : "");
+    const where = [o.cloud ? `jamoa: ${[...o.authors].join(", ") || "—"}` : "", o.local ? "shu kompyuter" : ""].filter(Boolean).join(" + ");
+    const sm = document.createElement("small"); sm.textContent = (tr !== l ? tr + " · " : "") + kind + " · " + where;
+    info.append(b, sm);
+    const del = document.createElement("button"); del.className = "danger"; del.textContent = "Oʻchirish";
+    del.setAttribute("aria-label", `"${l}" soʻzini oʻchirish`);
+    const canDel = !o.cloud || cloudCanWrite();
+    if (!canDel){ del.disabled = true; del.title = "Jamoa bazasidagi soʻzni oʻchirish uchun jamoa kodi kerak"; }
+    let armed = false, armT = 0;
+    del.onclick = async () => {
+      // 1-bosish: tasdiq so'raydi; 2-bosish (4 soniya ichida): o'chiradi
+      if (!armed){
+        armed = true; del.classList.add("armed");
+        del.textContent = o.cloud ? "Hammadan oʻchirilsinmi?" : "Rostdan oʻchirilsinmi?";
+        clearTimeout(armT); armT = setTimeout(() => { armed = false; del.classList.remove("armed"); del.textContent = "Oʻchirish"; }, 4000);
+        return;
+      }
+      clearTimeout(armT); del.disabled = true; del.textContent = "Oʻchirilmoqda…";
+      if (o.cloud){
+        try { await rpc("delete_sign", { team_code: cloud.code, sign_label: l }); for (const [id, r] of cloudRows) if (r.label === l) cloudRows.delete(id); }
+        catch(e){ $("wMsg").textContent = `"${l}" ni oʻchirib boʻlmadi: ${e.message}`; del.disabled = false; del.textContent = "Oʻchirish"; armed = false; del.classList.remove("armed"); return; }
+      }
+      delete custom[l]; save(); renderCustom(); renderRsl();
+      $("wMsg").textContent = `✓ "${l}" oʻchirildi` + (o.cloud ? " (boshqalarda ham bir daqiqa ichida yoʻqoladi)." : ".");
+    };
+    li.append(info, del); ul.append(li);
+  }
+}
+$("wShow").onclick = () => {
+  const open = $("wBox").hidden;
+  $("wBox").hidden = !open; $("wShow").setAttribute("aria-expanded", open);
+  if (open) renderWList(); else $("wShow").textContent = "Kiritilgan soʻzlarni koʻrsatish";
+};
+$("wSearch").oninput = renderWList;
 
 // =====================================================================
 // REJIMLAR VA YO'NALTIRISH
@@ -3923,7 +3995,17 @@ function setMode(m){
 }
 
 // ---------- Premium ----------
-function isPremium(){ try { return +localStorage.getItem("imkon_premium_until") > Date.now(); } catch(e){ return false; } }
+// Premium: sinov muddati davom etayotgan bo'lsa yoki jamoa a'zosi (jamoa kodi kiritilgan) bo'lsa — ochiq
+function isTeamMember(){ try { return cloudCanWrite(); } catch(e){ return false; } }
+function isPremium(){
+  if (isTeamMember()) return true;
+  try { return +localStorage.getItem("imkon_premium_until") > Date.now(); } catch(e){ return false; }
+}
+function renderPremium(){
+  const on = isPremium();
+  $("premLabel").textContent = on ? (isTeamMember() ? "Premium · jamoa" : "Premium · ochiq") : "Premium";
+  $("goBridge").dataset.say = "Ko'zi ojiz va eshitishda nuqsoni borlar uchun muloqot. Premium bo'lim" + (on ? ", siz uchun ochiq." : ".");
+}
 let pmBack = null;
 function openPremium(){
   pmBack = document.activeElement;
@@ -3936,7 +4018,7 @@ $("premium").addEventListener("click", e => { if (e.target === $("premium")) clo
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("premium").hidden) closePremium(); });
 $("pmTry").onclick = () => {
   try { localStorage.setItem("imkon_premium_until", String(Date.now() + 7 * 864e5)); } catch(e) {}
-  $("premium").hidden = true; setMode("bridge");
+  $("premium").hidden = true; renderPremium(); setMode("bridge");
 };
 
 // ---------- Ko'zi ojiz odam uchun: ko'rmasdan rejim tanlash ----------
