@@ -510,6 +510,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <p class="note" id="addIntro"></p>
       <div id="addJoin" class="addjoin">
         <b>Jamoa a'zosimisiz? Kodni kiriting</b>
+        <p class="note">Xavfsizlik uchun kod ilova har ochilganda qayta soʻraladi.</p>
         <p class="note" id="addJoinNote"></p>
         <div class="row">
           <label class="sr-only" for="aCode">Jamoa kodi</label><input type="text" id="aCode" placeholder="Jamoa kodi" autocomplete="off" style="flex:1 1 140px">
@@ -1354,17 +1355,17 @@ const TEAM_CLOUD = { url: "https://gohjsmlinpupwwhiwpom.supabase.co", key: "sb_p
 
 let cloud = { url: TEAM_CLOUD.url, key: TEAM_CLOUD.key, code: "", name: "" };
 try { Object.assign(cloud, Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("koprik_cloud") || "{}")).filter(([, v]) => v))); } catch(e) {}
+// Jamoa kodi faqat shu ochilish davomida eslab qolinadi: ilova har ochilganda qayta so'raladi (brauzerga yozilmaydi)
+cloud.code = "";
+const saveCloudCfg = () => { try { localStorage.setItem("koprik_cloud", JSON.stringify({ ...cloud, code: "" })); localStorage.removeItem("imkon_code_ok"); } catch(e) {} };
+saveCloudCfg();
 const cloudOn = () => !!(cloud.url && cloud.key);
 // Jamoa a'zosi = kod bazada tekshirilgan. Faqat brauzerda saqlanib qolgan, tekshirilmagan kod a'zolik bermaydi.
 let codeOk = false;
-try { codeOk = !!cloud.code && localStorage.getItem("imkon_code_ok") === cloud.code; } catch(e) {}
 const cloudCanWrite = () => cloudOn() && !!cloud.code && codeOk;
 function setMember(code, name){
   cloud.code = code; cloud.name = name || cloud.name; codeOk = !!code;
-  try {
-    localStorage.setItem("koprik_cloud", JSON.stringify(cloud));
-    if (code) localStorage.setItem("imkon_code_ok", code); else localStorage.removeItem("imkon_code_ok");
-  } catch(e) {}
+  saveCloudCfg();
   $("cCode").value = cloud.code; $("cName").value = cloud.name;
   renderJoin(); renderCloudStatus(); renderAdd(); renderWList();
 }
@@ -1454,7 +1455,7 @@ $("cSave").onclick = async () => {
   const newCode = $("cCode").value.trim();
   cloud = { url: $("cUrl").value.trim(), key: $("cKey").value.trim(), code: newCode, name: $("cName").value.trim() };
   codeOk = false;
-  try { localStorage.setItem("koprik_cloud", JSON.stringify(cloud)); localStorage.removeItem("imkon_code_ok"); } catch(e) {}
+  saveCloudCfg();
   lastCloudId = 0; cloudRows = new Map(); $("cloudStatus").textContent = "Ulanmoqda…";
   cloudStart(); renderJoin();
   if (cloudOn() && newCode){
@@ -1475,7 +1476,7 @@ $("jSave").onclick = async () => {
   $("jSave").disabled = true; $("jStatus").textContent = "Tekshirilmoqda…";
   try {
     await checkCode(code);
-    setMember(code, name);
+    setMember(code, name); if ($("aCode")) $("aCode").value = "";
   } catch(e){
     $("jStatus").textContent = /kodi/i.test(e.message) ? "❌ Jamoa kodi noto'g'ri. Qaytadan tekshiring." : "Tekshirib bo'lmadi: " + e.message;
   }
@@ -3959,7 +3960,7 @@ $("aJoin").onclick = async () => {
   $("aJoin").disabled = true; $("aStatus").textContent = "Kod tekshirilmoqda…";
   try {
     await checkCode(code);
-    setMember(code, name);
+    setMember(code, name); if ($("aCode")) $("aCode").value = "";
     $("aStatus").textContent = "✓ Jamoaga qoʻshildingiz. Endi yangi soʻz yozib oling.";
   } catch(e){ $("aStatus").textContent = "Kod notoʻgʻri yoki bazaga ulanib boʻlmadi: " + e.message; }
   finally { $("aJoin").disabled = false; }
@@ -3975,7 +3976,9 @@ $("aRec").onclick = () => {
 };
 $("aLabel").oninput = () => { $("aRec").textContent = "● Yozib olish"; };
 $("aPrem").onclick = openPremium;
-$("aLeave").onclick = () => { setMember("", cloud.name); $("aStatus").textContent = "Jamoadan chiqdingiz. Qayta qoʻshilish uchun kodni kiriting."; };
+$("aName").value = cloud.name || "";
+for (const id of ["aCode", "aName"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("aJoin").click(); });
+$("aLeave").onclick = () => { setMember("", cloud.name); $("aCode").value = ""; $("aStatus").textContent = "Jamoadan chiqdingiz. Qayta qoʻshilish uchun kodni kiriting."; };
 
 
 // Kiritilgan barcha so'zlar: "Ko'rsatish" bosilganda ochiladi, har birini o'chirish mumkin
