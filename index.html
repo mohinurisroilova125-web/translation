@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ko'prik</title>
+<title>Imkon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f4f5fb; --card:#ffffff; --ink:#15172b; --muted:#5d6180;
@@ -144,14 +144,83 @@ button.listening{background:var(--red)!important;color:#fff!important}
 .modelbox{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:12px;display:grid;gap:8px}
 .modelbox .hint{font-size:14px;opacity:.8}
 .bheard{min-height:26px;font-size:18px;color:#9fd;padding:2px 4px}
+
+/* =================== Imkon dizayni =================== */
+:root{
+  --ink:#13235b;          /* Rishton kobalt-siyoh: matn va sarlavhalar */
+  --blue:#1d4ed8; --blue2:#163aa6;   /* kobalt: asosiy amallar */
+  --turq:#0c8a8c;         /* Samarqand gumbazi firuzasi: premium muloqot */
+  --sun:#f2b705;          /* za'faron: e'tibor, ishonch halqasi */
+  --bg:#f3f6f8;           /* sovuq chinni */
+  --card:#ffffff; --line:#dbe3ea; --muted:#566083; --red:#e5484d;
+}
+body{font:16px/1.55 Onest,system-ui,sans-serif;background:var(--bg)}
+h1,h2,.mode b,.now,.pbox h2{font-family:Unbounded,Onest,sans-serif;letter-spacing:-.01em}
+header{background:var(--ink);padding:14px max(4vw,16px)}
+header .wordmark{font-size:clamp(26px,3.2vw,34px);font-weight:700;letter-spacing:-.03em}
+header .wordmark::after{content:"";display:inline-block;width:.32em;height:.32em;border-radius:50%;background:var(--sun);margin-left:.08em}
+header p{font-size:14px;opacity:.75}
+header button{border-radius:999px}
+.card{border-radius:22px;box-shadow:none;border:1px solid var(--line);padding:20px}
+h2{font-size:16px;font-weight:500;color:var(--ink);margin-bottom:14px}
+button{border-radius:12px;background:#e9eef5;color:var(--ink)}
+button:hover{background:#dde5ef}
+button.primary{background:var(--blue)}button.primary:hover{background:var(--blue2)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.stage{border-radius:18px;background:#0b1640}
+.badge{border-radius:16px;backdrop-filter:blur(6px)}
+.now{font-weight:700;color:var(--ink)}
+.sentence{border:0;border-left:4px solid var(--line);border-radius:4px 14px 14px 4px;background:#f7f9fb;font-weight:500}
+.sentence.final{border-left-color:var(--blue);background:#eef3ff}
+.heard{background:#fff7d6;border-radius:14px}
+
+/* Bosh sahifa: uchta katta rejim */
+.home{gap:16px;padding-top:24px}
+.mode{border-radius:28px;padding:30px;min-height:300px;position:relative;overflow:hidden}
+.mode b{font-size:clamp(24px,2.8vw,34px);font-weight:700}
+.mode span{font-size:16px;line-height:1.5;max-width:34ch}
+.mode .ic{font-size:52px}
+.mode.blind{background:#000;color:#ffd400}
+.mode.deaf{background:var(--blue);color:#fff}.mode.deaf:hover{background:var(--blue2)}
+.mode.bridge{background:var(--turq) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.22' stroke-width='1.5'%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3Cpath d='M0 0L12 12M64 0L52 12M0 64L12 52M64 64L52 52'/%3E%3C/g%3E%3C/svg%3E") center/64px;color:#fff}
+.mode.bridge:hover{filter:none;background-color:#0a7577}
+.mode .tag{background:var(--sun);color:#13235b;font-size:14px;padding:4px 12px}
+.hint{font-size:14px}
+
+/* Premium oynasi */
+.pmodal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(10,20,55,.55)}
+.pbox{width:min(460px,100%);background:#fff;border-radius:28px;padding:28px;border-top:8px solid var(--sun)}
+.pbox h2{font-size:24px;font-weight:700;margin:0 0 8px}
+.pcrown{font-size:40px;margin:0}
+.pbox ul{padding-left:20px;margin:12px 0}
+.pbox li{margin:4px 0}
+.pprice{font-size:18px;margin:14px 0}
+.pprice b{font-family:Unbounded,sans-serif;font-size:26px;color:var(--turq)}
+
+/* So'z qo'shish joylari faqat jamoa uchun (?admin=1) */
+.admin{display:none}
+.admin-on .admin{display:block}
+
+/* Ko'rlar rejimi: yuqori kontrast saqlanadi, faqat shrift va burchaklar */
+.bview button{border-radius:20px;font-family:Onest,sans-serif}
+.bview .bsay{font-family:Onest,sans-serif}
+
+/* Oddiy foydalanuvchi: kamera chapda, gap va javob o'ngda */
+html:not(.admin-on) #deafView{grid-template-columns:minmax(0,1fr)}
+html:not(.admin-on) #colMain{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+html:not(.admin-on) #colMain > .card:first-child{grid-row:span 3}
+html:not(.admin-on) #colMain{grid-column:1/-1}
+html:not(.admin-on) #deafView > .col:not(#colMain){display:none}
+@media(max-width:900px){html:not(.admin-on) #colMain{grid-template-columns:minmax(0,1fr)}html:not(.admin-on) #colMain > .card:first-child{grid-row:auto}}
 </style>
 </head>
 <body>
+<script>if (/[?&]admin=1/.test(location.search)) document.documentElement.classList.add("admin-on");</script>
 <button class="sr-only" id="srBlind">Ko'zi ojizlar uchun: ovozli yordamchini yoqish</button>
 <div class="sr-only" id="announce" aria-live="assertive"></div>
 <header>
   <div class="t">
-    <h1>Ko'prik</h1>
+    <h1 class="wordmark">imkon</h1>
     <p id="subtitle">Kar va ko'zi ojiz insonlar uchun muloqot yordamchisi</p>
   </div>
   <button id="homeBtn" hidden>⟵ Rejimni almashtirish</button>
@@ -170,11 +239,30 @@ button.listening{background:var(--red)!important;color:#fff!important}
   </button>
   <button class="mode bridge" id="goBridge">
     <div class="ic" aria-hidden="true">🤟↔👁</div>
-    <span class="tag">Yangi</span>
+    <span class="tag">👑 Premium</span>
     <b>Kar ↔ ko'zi ojiz muloqoti</b>
     <span>Kar odam imo-ishora qiladi, ko'zi ojiz odam uni eshitadi. Ko'zi ojiz odam gapiradi, kar odam uni o'qiydi. Bitta telefon, ikki inson.</span>
   </button>
 </section>
+
+<div class="pmodal" id="premium" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
+  <div class="pbox">
+    <p class="pcrown" aria-hidden="true">👑</p>
+    <h2 id="pmTitle">Imkon Premium</h2>
+    <p>Kar va ko'zi ojiz inson bitta telefon orqali bir-biri bilan gaplashadi: imo-ishora ovozga, ovoz esa katta matnga aylanadi.</p>
+    <ul>
+      <li>Kar ↔ ko'zi ojiz jonli muloqoti</li>
+      <li>Ishoralardan AI tuzgan to'g'ri gap, ovoz bilan</li>
+      <li>Ko'zi ojiz odamning gapi kar odamga katta matn bo'lib chiqadi</li>
+    </ul>
+    <p class="pprice"><b>15 000 so'm</b> / oyiga</p>
+    <div class="row">
+      <button class="primary" id="pmTry">7 kun bepul sinab ko'rish</button>
+      <button id="pmClose">Yopish</button>
+    </div>
+    <p class="note">Xakaton demosi: to'lov hali ulanmagan, sinov rejimi shu qurilmada darhol ochiladi.</p>
+  </div>
+</div>
 
 <p class="hint" id="homeHint"><b>Ko'zi ojiz foydalanuvchi uchun:</b> ekranning istalgan joyiga bir marta bosing, ilova ovoz bilan yo'l-yo'riq beradi.
 Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi ochiladi. Ilova oxirgi tanlangan rejimni eslab qoladi.</p>
@@ -209,6 +297,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
     <b>Istalgan savolni bering:</b> "Qo'limda nima bor?", "Qo'limdagi pul necha so'm?", "Nechta zina bor?", "Svetofor qanday, yursam bo'ladimi?", "Bu necha so'mlik pul?", "Qaysi tomonga yursam bo'ladi?", "Bu qanday dori?"<br>
     <b>Buyruqlar:</b> "Atrofda nima bor", "Matnni o'qi", "Yo'lni kuzat", "To'xta", "Takrorla", "Yordam".<br>
     <b>Klaviatura:</b> Probel — atrof, M — gapirish, G — yo'l kuzatuvi, A — AI yo'lboshchi, R — matn o'qish.</p>
+    <p class="help" id="voiceNote"></p>
     <details id="aiBox">
       <summary>AI sozlamalari (zina, svetofor taymeri, pul va istalgan savol uchun)</summary>
       <p>Ilova savolni va kameradagi rasmni Claude AI'ga yuboradi. Buning uchun Anthropic API kaliti kerak: console.anthropic.com saytidan olinadi. Kalit faqat shu brauzerda saqlanadi.</p>
@@ -224,7 +313,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
     <b>Muloqot rejimi.</b> Telefonni ikkingiz o'rtasiga qo'ying. <b>Kar inson:</b> kameraga imo-ishora qiling, ilova uni ovoz chiqarib aytadi.
     <b>Ko'zi ojiz inson:</b> shunchaki gapiring, gapingiz pastdagi sariq maydonda katta harflar bilan chiqadi.
   </div>
-  <div class="col">
+  <div class="col" id="colMain">
     <section class="card">
       <div class="stage">
         <video id="video" playsinline muted></video>
@@ -266,7 +355,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <div class="mdebug" id="mdebug"></div>
     </section>
 
-    <section class="card" id="bookCard">
+    <section class="card admin" id="bookCard">
       <h2>📖 Kitob: "O'zbekiston karlarining imo-ishora nutqi"</h2>
       <div id="bookEmpty">
         <p class="note" style="margin-top:0">Lug'atdagi so'zning ishorasini kitobdan ko'rish uchun PDF faylni bir marta tanlang. Kitob <b>faqat shu brauzerda</b> saqlanadi va internetga yuklanmaydi.</p>
@@ -319,7 +408,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
   </div>
 
   <div class="col">
-    <section class="card" id="cloudCard">
+    <section class="card admin" id="cloudCard">
       <h2>☁ Jamoa bazasi</h2>
       <div id="joinBox" hidden style="background:#fff6d6;border:2px solid var(--sun);border-radius:14px;padding:14px;margin-bottom:12px">
         <b style="font-size:17px">Jamoa a'zosimisiz?</b>
@@ -345,13 +434,13 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
         <p class="note">Bir marta sozlanadi. Jamoaning har bir a'zosi o'z ismini yozadi. Jamoa kodi faqat sizlarda bo'ladi: kodsiz odam so'z qo'sha olmaydi, faqat foydalana oladi.</p>
         <label class="f" for="cUrl">Supabase Project URL</label><input type="text" id="cUrl" placeholder="https://xxxx.supabase.co">
         <label class="f" for="cKey" style="margin-top:8px">Publishable kalit</label><input type="text" id="cKey" placeholder="sb_publishable_..." autocomplete="off">
-        <label class="f" for="cCode" style="margin-top:8px">Jamoa kodi</label><input type="text" id="cCode" placeholder="masalan: koprik-2026" autocomplete="off">
+        <label class="f" for="cCode" style="margin-top:8px">Jamoa kodi</label><input type="text" id="cCode" placeholder="masalan: imkon-2026" autocomplete="off">
         <label class="f" for="cName" style="margin-top:8px">Ismingiz</label><input type="text" id="cName" placeholder="masalan: Aziz">
         <div class="row" style="margin-top:10px"><button class="primary" id="cSave">Saqlash va ulanish</button></div>
       </details>
     </section>
 
-    <section class="card" id="rslCard">
+    <section class="card admin" id="rslCard">
       <h2>📚 Lug'at</h2>
       <p class="note" style="margin-top:0">Manba: "O'zbekiston karlarining imo-ishora nutqi" lug'ati (22 mavzu) + rus imo-ishora tili so'zlari. Har bir so'z uchun:
       <b>1)</b> "📖" — kitobdagi rasm va tavsifni ko'ring (yoki "▶" — Spreadthesign videosi); <b>2)</b> ishora turini tanlang (qo'l harakatlansa — "Harakatli"); <b>3)</b> "● Yozib olish", ekrandagi 3-2-1 dan keyin ishorani boshidan oxirigacha bir marta ko'rsating.
@@ -377,7 +466,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <ul class="rsl" id="rslList"></ul>
     </section>
 
-    <section class="card" id="imgCard">
+    <section class="card admin" id="imgCard">
       <h2>🖼 Rasmdan qotgan ishora qo'shish</h2>
       <p class="note" style="margin-top:0">Qo'l qimirlamaydigan ishoralar uchun. Rasmda qo'l(lar) aniq va to'liq ko'rinsin. Ikki qo'l topilsa — ikki qo'lli ishora sifatida saqlanadi.
       Bir so'z uchun 2–3 xil rasm (har xil odam, burchak) yaxshiroq ishlaydi. Harakatli so'zlarni kamera orqali qo'shing.</p>
@@ -394,7 +483,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
     </section>
 
 
-    <section class="card">
+    <section class="card admin">
       <h2>O'z ishorangizni o'rgating</h2>
       <label class="f" for="newLabel">Ishora nomi (masalan: Rahmat, Ona, Suv)</label>
       <div class="row">
@@ -875,18 +964,67 @@ function renderSentence(){
   $("sentenceUz").textContent = lang !== "uz" && words.length ? "O'zbekcha: " + words.map(w => wordText(w, "uz")).join(" ") : "";
 }
 let voices = [];
-const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch(e) {} };
-if ("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch(e) {} const n = document.getElementById("voiceNote"); if (n) n.textContent = voiceInfo(); };
 // Istalgan tilda ovoz chiqarish. O'zbekcha ovoz bo'lmasa, turkcha ovoz ishlatiladi
+// ---------- O'zbekcha talaffuz ----------
+// Ko'p brauzerda o'zbekcha ovoz yo'q. Avval haqiqiy o'zbekcha ovozni qidiramiz (masalan, Microsoft Edge'dagi
+// "Madina"/"Sardor"); topilmasa, matnni turk ovozi to'g'ri o'qiydigan ko'rinishga keltiramiz.
+const isUzVoice = v => /^uz/i.test(v.lang) || /uzbek|o.zbek|madina|sardor/i.test(v.name);
+const voiceRank = v => (/natural|neural|online/i.test(v.name) ? 2 : 0) + (/google|microsoft/i.test(v.name) ? 1 : 0);
+const bestVoice = pred => voices.filter(pred).sort((a, b) => voiceRank(b) - voiceRank(a))[0] || null;
+const UZ1 = ["", "bir", "ikki", "uch", "to'rt", "besh", "olti", "yetti", "sakkiz", "to'qqiz"];
+const UZ10 = ["", "o'n", "yigirma", "o'ttiz", "qirq", "ellik", "oltmish", "yetmish", "sakson", "to'qson"];
+function uzTri(n){
+  const h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10, p = [];
+  if (h) p.push((h > 1 ? UZ1[h] + " " : "") + "yuz");
+  if (t) p.push(UZ10[t]);
+  if (o) p.push(UZ1[o]);
+  return p.join(" ");
+}
+function uzNum(n){
+  if (n === 0) return "nol";
+  if (n >= 1e12) return String(n);
+  const g = [[1e9, "milliard"], [1e6, "million"], [1e3, "ming"]], p = [];
+  for (const [k, w] of g){ const q = Math.floor(n / k); if (q){ p.push((q === 1 && k === 1e3 ? "" : uzTri(q) + " ") + w); n %= k; } }
+  if (n) p.push(uzTri(n));
+  return p.join(" ").replace(/\s+/g, " ").trim();
+}
+const uzOrd = w => w + (/[aeiou]$/.test(w) ? "nchi" : "inchi");
+function uzForTurkish(text){
+  let t = text.replace(/[ʻʼ‘’`´]/g, "'");
+  t = t.replace(/(\d+)-(?=\p{L})/gu, (m, d) => uzOrd(uzNum(+d)) + " ");                 // 2-qavat -> ikkinchi qavat
+  t = t.replace(/(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,](\d+))?/g, (m, a, b) =>
+        uzNum(+a.replace(/\D/g, "")) + (b ? " butun " + uzNum(+b) : ""));
+  t = t.replace(/%/g, " foiz");
+  return t
+    .replace(/([oOgG])'/g, "$1")                       // oʻ, gʻ -> o, g (turkcha ğ o'qilmaydi)
+    .replace(/sh/g, "ş").replace(/S[hH]/g, "Ş")
+    .replace(/ch/g, "ç").replace(/C[hH]/g, "Ç")
+    .replace(/q/g, "k").replace(/Q/g, "K")
+    .replace(/x/g, "h").replace(/X/g, "H")
+    .replace(/j/g, "c").replace(/J/g, "C")
+    .replace(/(\p{L})'(\p{L})/gu, "$1$2")             // tutuq belgisi: ma'no -> mano
+    .replace(/I/g, "İ");                               // turkcha katta I "ı" deb o'qiladi
+}
+function voiceInfo(){
+  const uz = bestVoice(isUzVoice);
+  if (uz) return `Ovoz: ${uz.name} (o'zbekcha)`;
+  const tr = bestVoice(v => /^tr/i.test(v.lang));
+  return "O'zbekcha ovoz topilmadi: turkcha ovoz o'zbekcha talaffuzga moslashtirildi" + (tr ? ` (${tr.name})` : "") + ". Eng tabiiy o'zbekcha ovoz kompyuterdagi Microsoft Edge brauzerida bor.";
+}
+if ("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 function speakIn(text, code, onend){
   if (!("speechSynthesis" in window) || !text){ if (onend) onend(); return; }
   speechSynthesis.cancel();
   if (typeof pauseAlways === "function") pauseAlways();   // ilova gapirayotganda o'z ovozini "buyruq" deb eshitmasin
-  const u = new SpeechSynthesisUtterance(text);
-  let v = voices.find(v => v.lang.toLowerCase().startsWith(code));
-  if (!v && code === "uz") v = voices.find(v => v.lang.startsWith("tr"));
+  let v = null, say = text, rate = 0.95;
+  if (code === "uz"){
+    v = bestVoice(isUzVoice);
+    if (!v){ v = bestVoice(v => /^tr/i.test(v.lang)); say = uzForTurkish(text); rate = 0.9; }
+  } else v = bestVoice(v => v.lang.toLowerCase().startsWith(code));
+  const u = new SpeechSynthesisUtterance(say);
   if (v) u.voice = v;
-  u.lang = v ? v.lang : VOICE[code]; u.rate = 0.95;
+  u.lang = v ? v.lang : code === "uz" ? "tr-TR" : VOICE[code]; u.rate = rate;
   if (onend){ u.onend = onend; u.onerror = onend; }
   speechSynthesis.speak(u);
 }
@@ -3516,6 +3654,7 @@ const showView = m => { for (const id of new Set(Object.values(VIEWS))) $(id).hi
 function setMode(m){
   if (!VIEWS[m]) m = "home";
   if (m === mode) return;
+  if (m === "bridge" && !isPremium()){ openPremium(); return; }
   // Oldingi rejimni to'xtatamiz
   stopCamera(); stopListening(); stopAlways(); hearing = false; setHearBtn(false);
   try { speechSynthesis.cancel(); } catch(e) {}
@@ -3539,8 +3678,25 @@ function setMode(m){
   if (m === "deaf" || m === "bridge") speakIn("Imo-ishora rejimi ochildi. Ko'zi ojiz bo'lsangiz, ekranni bir soniya bosib turing.", "uz");
 }
 
+// ---------- Premium ----------
+function isPremium(){ try { return +localStorage.getItem("imkon_premium_until") > Date.now(); } catch(e){ return false; } }
+let pmBack = null;
+function openPremium(){
+  pmBack = document.activeElement;
+  $("premium").hidden = false; $("pmTry").focus();
+  speakIn("Kar va ko'zi ojiz muloqoti Imkon Premium versiyasida. Yetti kun bepul sinab ko'rish mumkin.", "uz");
+}
+function closePremium(){ $("premium").hidden = true; if (pmBack && pmBack.focus) pmBack.focus(); }
+$("pmClose").onclick = closePremium;
+$("premium").addEventListener("click", e => { if (e.target === $("premium")) closePremium(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("premium").hidden) closePremium(); });
+$("pmTry").onclick = () => {
+  try { localStorage.setItem("imkon_premium_until", String(Date.now() + 7 * 864e5)); } catch(e) {}
+  $("premium").hidden = true; setMode("bridge");
+};
+
 // ---------- Ko'zi ojiz odam uchun: ko'rmasdan rejim tanlash ----------
-const WELCOME = "Assalomu alaykum, bu Ko'prik ilovasi. Ko'zi ojiz bo'lsangiz, ekranni bir soniya bosib turing yoki signaldan keyin \"ko'rish\" deb ayting. Eshitish rejimi uchun \"eshitish\" deb ayting.";
+const WELCOME = "Assalomu alaykum, bu Imkon ilovasi. Ko'zi ojiz bo'lsangiz, ekranni bir soniya bosib turing yoki signaldan keyin \"ko'rish\" deb ayting. Eshitish rejimi uchun \"eshitish\" deb ayting.";
 let welcomed = false;
 function welcome(force){
   if (welcomed && !force) return;
@@ -3609,7 +3765,7 @@ $("homeBtn").onclick = () => setMode("home");
     h = { blind:"#korish", deaf:"#eshitish", bridge:"#muloqot" }[saved] || "";
   }
   if (h === "#eshitish") setMode("deaf");
-  else if (h === "#muloqot") setMode("bridge");
+  else if (h === "#muloqot"){ if (isPremium()) setMode("bridge"); }
   else if (h === "#korish"){
     // Brauzer ovozni bosishsiz yoqmaydi, shuning uchun "Boshlash" ekrani turadi
     mode = "blind";
