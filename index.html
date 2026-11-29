@@ -317,7 +317,7 @@ button.danger.armed{background:var(--red);color:#fff;border-color:var(--red)}
     </ul>
     <p class="pprice"><b>50 $</b> / oyiga</p>
     <div class="row">
-      <button class="big" id="pmTry">7 kun bepul sinab ko'rish</button>
+      <button class="big" id="pmTry">1 kun bepul sinab ko'rish</button>
       <button class="big ghost" id="pmClose">Yopish</button>
     </div>
     <p class="note">Jamoa a'zolari uchun bepul: kar rejimidagi "Yangi so'z qo'shish" bo'limida jamoa kodini kiriting. To'lov hali ulanmagan, sinov rejimi shu qurilmada darhol ochiladi.</p>
@@ -4010,14 +4010,14 @@ let pmBack = null;
 function openPremium(){
   pmBack = document.activeElement;
   $("premium").hidden = false; $("pmTry").focus();
-  speakIn("Kar va ko'zi ojiz muloqoti Imkon Premium versiyasida. Yetti kun bepul sinab ko'rish mumkin.", "uz");
+  speakIn("Kar va ko'zi ojiz muloqoti Imkon Premium versiyasida. Bir kun bepul sinab ko'rish mumkin.", "uz");
 }
 function closePremium(){ $("premium").hidden = true; if (pmBack && pmBack.focus) pmBack.focus(); }
 $("pmClose").onclick = closePremium;
 $("premium").addEventListener("click", e => { if (e.target === $("premium")) closePremium(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("premium").hidden) closePremium(); });
 $("pmTry").onclick = () => {
-  try { localStorage.setItem("imkon_premium_until", String(Date.now() + 7 * 864e5)); } catch(e) {}
+  try { localStorage.setItem("imkon_premium_until", String(Date.now() + 864e5)   /* 1 kun */); } catch(e) {}
   $("premium").hidden = true; renderPremium(); setMode("bridge");
 };
 
