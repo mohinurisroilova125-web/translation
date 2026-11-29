@@ -180,6 +180,10 @@ textarea:focus,input:focus{border-color:var(--accent);outline:none}
 .phrases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
 .phrase{min-height:72px;border-radius:18px;padding:12px 16px;background:var(--well);border:2px solid var(--line);font-size:18px;font-weight:700;text-align:left}
 details summary{cursor:pointer;font-weight:700;color:var(--mute)}
+.known{display:flex;flex-wrap:wrap;gap:8px;max-height:360px;overflow:auto;padding:2px}
+.known button{min-height:44px;padding:6px 14px;border-radius:22px;background:var(--well);font-size:16px;text-align:left;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.2}
+.known button small{font-size:12px;font-weight:600;color:var(--mute)}
+.known .empty{color:var(--mute);font-size:15px}
 details[open] summary{margin-bottom:10px}
 
 /* admin: so'z qo'shish joylari (faqat ?admin=1) */
@@ -238,6 +242,11 @@ label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .bview .ok{color:var(--sage)}
 
 @media(prefers-reduced-motion:reduce){.door,.flash{transition:none;animation:none}.dot.on,.bar,.foil,.rings i,.caption::after{animation:none!important}}
+.known{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:8px;max-height:360px;overflow:auto;padding:2px}
+.known button{min-height:64px;padding:10px 14px;border-radius:16px;background:var(--well);border:2px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left}
+.known button span{font-size:17px;font-weight:800}
+.known button small{font-size:13px;font-weight:600;color:var(--mute)}
+.known .empty{grid-column:1/-1;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -449,6 +458,15 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <p class="note">Gapni tanlangan tarjima tilida tinglaydi. Mikrofon ruxsati va internet kerak.</p>
     </section>
 
+    <section class="card" id="knownCard">
+      <h2>Ilova taniydigan soʻzlar</h2>
+      <p class="note" id="knownCount"></p>
+      <label class="sr-only" for="knownSearch">Soʻz qidirish</label>
+      <input type="text" id="knownSearch" placeholder="Soʻz qidirish…" autocomplete="off">
+      <div class="known" id="knownList" aria-live="off"></div>
+      <p class="note">Soʻzni bossangiz, u tanlangan tilda ovoz chiqarib aytiladi.</p>
+    </section>
+
     <section class="card">
       <h2>Mening gapim — katta ekranda va ovozda</h2>
       <label class="sr-only" for="myText">Aytmoqchi bo'lgan gapingiz</label>
@@ -461,6 +479,7 @@ Ekranni <b>1 soniya bosib tursangiz</b>, istalgan rejimdan ko'rish yordamchisi o
       <p class="note">Bosing — ibora katta ekranda chiqadi va ovozda aytiladi.</p>
       <div class="phrases" id="phrases"></div>
     </section>
+
   </div>
 
   <div class="col">
@@ -658,7 +677,7 @@ function calibrate(){
     const ms = (o.ms || o.m).slice(0, 6);
     for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++){
       if (ms[i][0].length !== ms[j][0].length) continue;
-      ds.push(Math.min(dtw(ms[i], ms[j]), dtw(ms[i].map(mirrorF), ms[j])));
+      ds.push(Math.min(dtw(ms[i], ms[j], 6, false), dtw(ms[i].map(mirrorF), ms[j], 6, false)));
     }
   }
   if (ds.length){ ds.sort((a, b) => a - b); autoTh = Math.min(5, Math.max(0.6, ds[Math.floor((ds.length - 1) * 0.75)] * 1.6)); }
@@ -716,23 +735,32 @@ function splitS(v){ const base = v.length >= 87 ? 87 : 42; return [v.length > ba
 const LOC_S = 1.0, LOC_MAX = 0.55;
 function knn(vec, k=5){
   const [vs, vl] = splitS(vec), two = vs.length === 87, vsm = two ? mirrorS2(vs) : null, vlm = two && vl ? mirrorLoc(vl) : null, scale = two ? Math.SQRT1_2 : 1;
+  // 1) Faqat qo'l shakli bo'yicha (joy hisobga olinmaydi): avval qanday tanilgan bo'lsa, shunday
   const all = [];
   for (const [label, o] of Object.entries(LIB))
     for (const [ss, sl] of (o.sp || o.s.map(splitS))){
       if (ss.length !== vs.length) continue;
-      const useL = vl && sl && sl.length === vl.length;
-      let ds = fdist(ss, vs), dl = useL ? fdist(sl, vl) : 0;
-      if (two){ const ds2 = fdist(ss, vsm), dl2 = useL ? fdist(sl, vlm) : 0; if (ds2 + LOC_S * dl2 < ds + LOC_S * dl){ ds = ds2; dl = dl2; } }
-      all.push([ds * scale + LOC_S * dl, label, ds * scale, dl]);
+      let ds = fdist(ss, vs), mir = false;
+      if (two){ const ds2 = fdist(ss, vsm); if (ds2 < ds){ ds = ds2; mir = true; } }
+      const L = mir ? vlm : vl;
+      all.push([ds * scale, label, vl && sl && sl.length === vl.length ? fdist(sl, L) : null]);
     }
   if (!all.length) return null;
-  all.sort((a,b)=>a[0]-b[0]);
+  all.sort((a, b) => a[0] - b[0]);
   const top = all.slice(0, Math.min(k, all.length));
-  const votes = {}; top.forEach(([,l]) => votes[l]=(votes[l]||0)+1);
-  const [label, n] = Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
-  const best = top.find(t=>t[1]===label);
-  if (best[2] > 0.9 || best[3] > LOC_MAX || n / top.length < 0.6) return null;
-  return label;
+  const votes = {}; top.forEach(([, l]) => votes[l] = (votes[l] || 0) + 1);
+  const [label, n] = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+  const best = top.find(t => t[1] === label);
+  if (best[0] > 0.9 || n / top.length < 0.6) return null;
+  // 2) Shakli deyarli bir xil boshqa so'z ham bo'lsa (masalan, yuz oldida "Salom", ko'krak oldida "Rahmat"),
+  //    qaysi biri ekanini qo'lning tanadagi joyi hal qiladi
+  if (!vl) return label;
+  const per = {};
+  for (const [d, l, dl] of all) if (!(l in per) || d < per[l].d) per[l] = { d, dl };
+  const near = Object.entries(per).filter(([l, p]) => p.d <= best[0] + 0.25 && p.d <= 0.9 && p.dl !== null);
+  if (near.length < 2 || !near.some(([l]) => l === label)) return label;
+  near.sort((a, b) => (a[1].d + LOC_S * a[1].dl) - (b[1].d + LOC_S * b[1].dl));
+  return near[0][0];
 }
 
 // ---------- Tana: qo'l yuz, og'iz, ko'krak... qayerida turganini bilish uchun ----------
@@ -838,14 +866,14 @@ function fdist(a, b){ let s = 0; for (let i = 0; i < a.length; i++){ const t = a
 // Harakatli ishoralarni solishtirish: bilak o'rni (harakat yo'li) qo'l shaklidan 3 baravar muhimroq,
 // chunki barmoqlarning mayda titrashi harakat yo'lini "bosib ketmasin". Faqat solishtirish o'zgaradi, saqlangan ma'lumot emas.
 const WRIST_W = 3, LOC_M = 2.5;
-function fdistN(a, b){
+function fdistN(a, b, loc = true){
   let s = 0;
   // Biri eski (89 son, joysiz) bo'lsa, faqat umumiy qismi solishtiriladi
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++){
     let t = a[i] - b[i];
     if (i === 42 || i === 43 || i === 86 || i === 87) t *= WRIST_W;
-    else if (i > 88) t *= LOC_M;
+    else if (i > 88){ if (!loc) continue; t *= LOC_M; }
     s += t * t;
   }
   // Ikki qo'l bor bo'lsa, masofa ikki qo'l bo'yicha yig'iladi: bir qo'llilar bilan teng solishtirish uchun kamaytiramiz.
@@ -853,14 +881,14 @@ function fdistN(a, b){
   const two = a.length > 88 && (a[88] || b[88]);
   return Math.sqrt(s) * (two ? Math.SQRT1_2 : 1);
 }
-function dtw(A, B, band = 6){
+function dtw(A, B, band = 6, loc = true){
   const n = A.length, m = B.length, INF = 1e9;
   let prev = new Float64Array(m + 1).fill(INF), cur = new Float64Array(m + 1);
   prev[0] = 0;
   for (let i = 1; i <= n; i++){
     cur.fill(INF);
     const lo = Math.max(1, i - band), hi = Math.min(m, i + band);
-    for (let j = lo; j <= hi; j++) cur[j] = fdistN(A[i-1], B[j-1]) + Math.min(prev[j], cur[j-1], prev[j-1]);
+    for (let j = lo; j <= hi; j++) cur[j] = fdistN(A[i-1], B[j-1], loc) + Math.min(prev[j], cur[j-1], prev[j-1]);
     [prev, cur] = [cur, prev];
   }
   return prev[m] / (n + m);
@@ -930,15 +958,29 @@ function prepSeq(seq){
 }
 const hasMotion = () => Object.values(LIB).some(o => o.m.length);
 function matchMotion(seq){
-  const A = prepSeq(resample(seq)), Am = A.map(mirrorF), best = {};
+  const A = prepSeq(resample(seq)), Am = A.map(mirrorF), shape = {}, full = {};
   const A1 = A.map(f => f.slice(0, 44)), A1m = A1.map(mirrorF);     // eski bir qo'lli namunalar uchun
+  const hasLoc = A[0] && A[0].length > 89;
   for (const [label, o] of Object.entries(LIB))
     for (const t of (o.ms || o.m)){
-      const dd = t[0].length === 44 ? Math.min(dtw(A1, t), dtw(A1m, t)) : Math.min(dtw(A, t), dtw(Am, t));
-      if (!(label in best) || dd < best[label]) best[label] = dd;
+      // Shakl va harakat (joysiz) — asosiy masofa
+      const dd = t[0].length === 44 ? Math.min(dtw(A1, t), dtw(A1m, t)) : Math.min(dtw(A, t, 6, false), dtw(Am, t, 6, false));
+      if (!(label in shape) || dd < shape[label]) shape[label] = dd;
+      // Joy bilan birga — faqat shakli o'xshash so'zlarni ajratish uchun
+      if (hasLoc && t[0].length > 89){ const df = Math.min(dtw(A, t), dtw(Am, t)); if (!(label in full) || df < full[label]) full[label] = df; }
     }
-  const r = Object.entries(best).sort((a, b) => a[1] - b[1]);
-  return r.length ? { label: r[0][0], dist: r[0][1], second: r[1] ? r[1][1] : Infinity, secondLabel: r[1] ? r[1][0] : "" } : null;
+  const r = Object.entries(shape).sort((a, b) => a[1] - b[1]);
+  if (!r.length) return null;
+  let res = { label: r[0][0], dist: r[0][1], second: r[1] ? r[1][1] : Infinity, secondLabel: r[1] ? r[1][0] : "", byLoc: false };
+  // Harakati deyarli bir xil so'zlar (masalan, yuz oldida va ko'krak oldida) — qo'lning joyi hal qiladi
+  const near = r.filter(([l, d]) => d <= r[0][1] * 1.25 + 0.05 && l in full);
+  if (near.length >= 2 && near.some(([l]) => l === r[0][0])){
+    near.sort((a, b) => full[a[0]] - full[b[0]]);
+    const [w, o] = [near[0][0], near[1][0]];
+    // "second" shunday tanlanadiki, 0.9 nisbat sinovi joy bilan hisoblangan masofaga qo'llanadi
+    res = { label: w, dist: shape[w], second: shape[w] * full[o] / Math.max(1e-6, full[w]), secondLabel: o, byLoc: true };
+  }
+  return res;
 }
 
 const customWord = label => (LIB[label] && LIB[label].tr[lang]) || label;
@@ -952,7 +994,32 @@ function parseTr(text){
   return tr;
 }
 
+// Hamma ko'radigan ro'yxat: jamoa va shu qurilmada o'rgatilgan barcha so'zlar
+function renderKnown(){
+  const box = $("knownList"); if (!box) return;
+  const all = Object.entries(LIB).sort((a, b) => a[0].localeCompare(b[0], "uz"));
+  const cloudN = all.filter(([, o]) => o.cloud).length;
+  $("knownCount").textContent = all.length
+    ? `Jami ${all.length} ta soʻz` + (cloudN ? `, shundan ${cloudN} tasini jamoa qoʻshgan.` : ".")
+    : "Hali soʻz yoʻq. Jamoa bazasi yuklanayotgan boʻlishi mumkin.";
+  const q = ($("knownSearch").value || "").trim().toLowerCase();
+  const list = q ? all.filter(([l]) => l.toLowerCase().includes(q) || wordText({ t:"custom", label:l }).toLowerCase().includes(q)) : all;
+  box.innerHTML = "";
+  if (!list.length){ box.innerHTML = `<span class="empty">${all.length ? "Bunday soʻz topilmadi." : ""}</span>`; return; }
+  for (const [l, o] of list){
+    const b = document.createElement("button");
+    const tr = wordText({ t:"custom", label:l });
+    const kind = [o.m.length ? "harakatli" : "", o.s.length ? "qotgan" : ""].filter(Boolean).join(", ");
+    b.innerHTML = "<span></span><small></small>";
+    b.firstChild.textContent = lang === "uz" ? l : tr; b.firstChild.dir = "auto";
+    b.lastChild.textContent = (lang === "uz" || tr === l ? "" : l + " · ") + kind;
+    b.onclick = () => speak(tr);
+    box.append(b);
+  }
+}
+$("knownSearch").oninput = renderKnown;
 function renderCustom(){
+  renderKnown();
   const entries = Object.entries(LIB);
   const ul = $("customList"); ul.innerHTML = "";
   if (!entries.length){ ul.innerHTML = `<li style="color:var(--muted)">Hali o'rgatilgan ishora yo'q</li>`; return; }
@@ -1097,7 +1164,7 @@ $("holdMs").oninput = e => $("holdVal").textContent = (e.target.value/1000).toFi
 $("lang").onchange = e => {
   lang = e.target.value;
   try { localStorage.setItem("imo_lang", lang); } catch(err) {}
-  renderDict(); renderSentence(); locked = null;
+  renderDict(); renderSentence(); renderKnown(); locked = null;
 };
 
 // ---------- Eksport / import ----------
@@ -3081,7 +3148,7 @@ function loop(){
             const best = matchMotion(sq), th = +$("motionTh").value;
             if (best){
               const ok = best.dist < th && best.dist < 0.9 * best.second;
-              $("mdebug").textContent = `Oxirgi harakat: eng yaqini "${best.label}" — masofa ${best.dist.toFixed(2)} (chegara ${th.toFixed(1)})` + (ok ? " ✓" : best.dist >= th ? " — chegaradan katta, qabul qilinmadi" : ` — "${best.secondLabel}" ga ham juda o'xshash (${best.second.toFixed(2)}), qabul qilinmadi`);
+              $("mdebug").textContent = `Oxirgi harakat: eng yaqini "${best.label}"${best.byLoc ? " (qo'lning joyi bo'yicha)" : ""} — masofa ${best.dist.toFixed(2)} (chegara ${th.toFixed(1)})` + (ok ? " ✓" : best.dist >= th ? " — chegaradan katta, qabul qilinmadi" : ` — "${best.secondLabel}" ga ham juda o'xshash (${best.second.toFixed(2)}), qabul qilinmadi`);
               if (ok){
                 const it = { t:"custom", label: best.label };
                 commitWord(it); motionCooldown = now + 300; showUntil = now + 1000; dtwHit = true;
